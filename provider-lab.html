@@ -25,5 +25,5 @@ async function detail(id){try{const d=await get("/api/provider-detail?sourceId="
 $("source").onchange=async()=>{source=$("source").value;page=1;await loadCategories();await load()};
 $("find").onclick=()=>{page=1;load()};$("prev").onclick=()=>{if(page>1){page--;load()}};$("next").onclick=()=>{if(page<pageCount){page++;load()}};
 $("back").onclick=()=>{$("detail").classList.add("hide");$("grid").classList.remove("hide");player.destroy()};
-window.addEventListener("pagehide",()=>player.destroy());await init();
+window.addEventListener("pagehide",()=>player.dispose());await init();
 </script></body></html>
