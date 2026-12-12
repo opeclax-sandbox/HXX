@@ -336,7 +336,7 @@ const tabs=["Mới nhất","Thịnh hành","Phổ biến"];
 const sorts=["Ngày phát hành","Cập nhật gần đây"];
 let videos=[],currentUser=null,currentVideo=null,hls=null,authMode="login",lastFocus=null,lastSavedAt=0;
 const CATALOG_PAGE_SIZE=24;
-let catalogPage=0,catalogQuery="",catalogCategory="",catalogTotal=0,catalogCategoriesLoaded=false,searchTimer=null;
+let catalogPage=0,catalogQuery="",catalogCategory="",catalogTotal=0,catalogCategoriesLoaded=false,searchTimer=null,syncRunning=false;
 const homeEl=el("home"),detailEl=el("detail"),modal=el("modal"),form=el("authForm"),msg=el("msg"),player=el("videoPlayer");
 function setMessage(t){msg.textContent=t||""}
 function setAuthMode(m){
@@ -512,7 +512,7 @@ async function hxxAdminRequest(method,body){
  return result;
 }
 function hubRows(payload){
- const candidates=[payload?.videos,payload?.items,payload?.results,payload?.data?.videos,payload?.data?.items,payload?.data?.results,payload?.data];
+ const candidates=[payload?.videos,payload?.items,payload?.list,payload?.results,payload?.data?.videos,payload?.data?.items,payload?.data?.list,payload?.data?.results,payload?.data];
  return candidates.find(Array.isArray)||(Array.isArray(payload)?payload:null);
 }
 function hubTotal(payload){
