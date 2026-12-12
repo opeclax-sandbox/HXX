@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "policy": "Discover documented APIs only. Do not scrape private endpoints, bypass authentication, download or rehost media, or ingest content without documented distribution rights and adult age/consent verification.",
+  "sources": [
+    { "id": "souavzy", "kind": "AppleCMS V10 metadata candidate", "status": "PENDING_RIGHTS", "playback": "Disabled; no playback URL is exposed." },
+    { "id": "apiyutu", "kind": "AppleCMS V10 metadata candidate", "status": "PENDING_RIGHTS", "playback": "Disabled; no playback URL is exposed." },
+    { "id": "lbapi9", "kind": "AppleCMS V10 metadata candidate", "status": "PENDING_RIGHTS", "playback": "Disabled; no playback URL is exposed." },
+    { "id": "slapibf", "kind": "AppleCMS V10 metadata candidate", "status": "PENDING_RIGHTS", "playback": "Disabled; no playback URL is exposed." },
+    { "id": "jipinvip1", "kind": "AppleCMS V10 metadata candidate", "status": "PENDING_RIGHTS", "playback": "Disabled; no playback URL is exposed." },
+    { "id": "youtube-data-api", "kind": "Official API metadata and embed candidate", "documentationUrl": "https://developers.google.com/youtube/v3", "status": "DOCUMENTATION_ONLY" },
+    { "id": "vimeo-api", "kind": "Official API metadata and embed candidate", "documentationUrl": "https://developer.vimeo.com/api/reference", "status": "DOCUMENTATION_ONLY" },
+    { "id": "dailymotion-api", "kind": "Official API metadata and embed candidate", "documentationUrl": "https://developers.dailymotion.com/", "status": "DOCUMENTATION_ONLY" }
+  ]
+}
