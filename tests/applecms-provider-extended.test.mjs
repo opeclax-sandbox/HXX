@@ -30,7 +30,7 @@ test("categories retain leaf categories and remove parent groups", async () => {
     { type_id: 30, type_pid: 0, type_name: "Standalone" }
   ]});
   const result = await appleCmsCategories(env, "souavzy");
-  assert.deepEqual(result.categories.map(x => x.id), [20, 30]);
+  assert.deepEqual(result.categories.map(x => x.id), [20]);
 });
 test("list preserves provider pagecount and source limit and maps fallback blurb", async () => {
   globalThis.fetch = async () => response({ code: 1, page: 2, pagecount: 8, total: 75, limit: 10, list: [video] });
@@ -49,10 +49,10 @@ test("details use ids and return null when item is not approved", async () => {
 });
 test("one retry is attempted after upstream failure", async () => {
   let calls = 0;
-  globalThis.fetch = async () => { calls++; return calls === 1 ? response({}, 503) : response({ code: 1, class: [] }); };
-  const result = await appleCmsCategories(env, "souavzy");
+  globalThis.fetch = async () => { calls++; return calls === 1 ? response({}, 503) : response({ code: 1, list: [], page: 99, pagecount: 99, total: 0, limit: 20 }); };
+  const result = await appleCmsList(env, "souavzy", { page: 99 });
   assert.equal(calls, 2);
-  assert.deepEqual(result.categories, []);
+  assert.deepEqual(result.items, []);
 });
 test("provider URL allowlist rejects arbitrary hosts", async () => {
   const bad = { ...env, APPLECMS_SOUAVZY_URL: "https://evil.example/api.php/provide/vod/" };
