@@ -331,7 +331,7 @@ async function loadVideos(){
    const messageId=String(v.message_id??v.messageId??v.id??"");
    const playback=String(v.playback_url??v.media_url??v.url??"");
    const poster=String(v.poster_url??v.thumbnail_url??v.thumbnail??v.poster??"");
-   return {id:(sourceId&&messageId)?sourceId+":"+messageId:String(v.id??i),source_id:sourceId,message_id:messageId,slug:encodeURIComponent(sourceId+"_"+messageId),title:String(v.title??v.name??v.file_name??("Video "+(i+1))),description:String(v.description??""),poster_path:poster,genre:String(v.category??v.genre??"VIDEO"),release_year:v.release_year??"",duration_seconds:Number(v.duration_seconds??v.duration??0)||0,rating:String(v.quality??v.resolution??""),playback_url:playback,video_sources:playback?[{source_type:/\.m3u8(?:$|\?)/i.test(playback)?"hls":"file",source_url:playback}]:[]};
+   return {id:(sourceId&&messageId)?sourceId+":"+messageId:String(v.id??i),source_id:sourceId,message_id:messageId,slug:sourceId+"_"+messageId,title:String(v.title??v.name??v.file_name??("Video "+(i+1))),description:String(v.description??""),poster_path:poster,genre:String(v.category??v.genre??"VIDEO"),release_year:v.release_year??"",duration_seconds:Number(v.duration_seconds??v.duration??0)||0,rating:String(v.quality??v.resolution??""),playback_url:playback,video_sources:playback?[{source_type:/\.m3u8(?:$|\?)/i.test(playback)?"hls":"file",source_url:playback}]:[]};
   }).filter(v=>v.playback_url.startsWith("https://"));
   renderVideos(videos);
   const genres=[...new Set(videos.map(v=>v.genre).filter(Boolean))];
@@ -369,6 +369,7 @@ async function openVideo(slug){
  detailEl.querySelector(".bc .cur").textContent=v.title;
  detailEl.querySelector(".bc").querySelector("a").onclick=e=>{e.preventDefault();location.hash=""};
  el("playerStatus").textContent=v.video_sources.length?"Nguồn demo HLS đã sẵn sàng":"Chưa có nguồn phát đã duyệt.";
+ if(currentUser){const saved=Number(localStorage.getItem("hxx_progress_"+currentUser.id+"_"+v.id)||0);if(saved>10)player.addEventListener("loadedmetadata",()=>{if(player.duration>saved)player.currentTime=saved},{once:true});}
  playSource(v.video_sources[0]);
  const acts=detailEl.querySelectorAll(".abtn");
  acts[0].onclick=()=>{acts[0].classList.toggle("on")};
@@ -379,19 +380,17 @@ async function openVideo(slug){
 }
 async function toggleFavorite(v,b){
  if(!currentUser){openModal("login");return}
- const {data:existing,error:readErr}=await db.from("favorites").select("video_id").eq("user_id",currentUser.id).eq("video_id",v.id).maybeSingle();
- if(readErr){alert("Không kiểm tra được danh sách đã lưu: "+readErr.message);return}
- if(existing){const {error}=await db.from("favorites").delete().eq("user_id",currentUser.id).eq("video_id",v.id);if(error)alert(error.message);else b.classList.remove("on")}
- else{const {error}=await db.from("favorites").insert({user_id:currentUser.id,video_id:v.id});if(error)alert(error.message);else b.classList.add("on")}
+ const key="hxx_favorites_"+currentUser.id,items=JSON.parse(localStorage.getItem(key)||"[]"),has=items.includes(v.id);
+ const next=has?items.filter(x=>x!==v.id):[...items,v.id];localStorage.setItem(key,JSON.stringify(next));b.classList.toggle("on",!has);
 }
 let saveTimer=null;
 player.addEventListener("timeupdate",()=>{
  if(!currentUser||!currentVideo||player.paused||player.currentTime<1)return;
  if(Date.now()-lastSavedAt<10000)return;lastSavedAt=Date.now();
- db.from("watch_progress").upsert({user_id:currentUser.id,video_id:currentVideo.id,position_seconds:Math.floor(player.currentTime),completed:player.duration>0&&player.currentTime/player.duration>.95,updated_at:new Date().toISOString()},{onConflict:"user_id,video_id"}).then(()=>{}).catch(()=>{});
+ localStorage.setItem("hxx_progress_"+currentUser.id+"_"+currentVideo.id,String(Math.floor(player.currentTime)));
 });
 player.addEventListener("ended",()=>{
- if(currentUser&&currentVideo)db.from("watch_progress").upsert({user_id:currentUser.id,video_id:currentVideo.id,position_seconds:Math.floor(player.duration||0),completed:true,updated_at:new Date().toISOString()},{onConflict:"user_id,video_id"});
+ if(currentUser&&currentVideo)localStorage.setItem("hxx_progress_"+currentUser.id+"_"+currentVideo.id,String(Math.floor(player.duration||0)));
 });
 function route(){
  const match=location.hash.match(/^#watch\/(.+)$/);
