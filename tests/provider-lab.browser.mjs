@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import fs from "node:fs/promises";
@@ -60,4 +60,4 @@ test("provider lab uses two columns in iPhone viewport", async () => {
     assert.ok(await page.locator("body").evaluate(el => el.scrollWidth <= window.innerWidth));
   } finally { await browser.close(); }
 });
-server.close();
+after(() => server.close());
