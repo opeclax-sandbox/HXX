@@ -336,6 +336,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const tabs=["Mới nhất","Thịnh hành","Phổ biến"];
 const sorts=["Ngày phát hành","Cập nhật gần đây"];
 let videos=[],currentUser=null,currentVideo=null,hls=null,authMode="login",lastFocus=null,lastSavedAt=0,activeSort="newest",pageOffset=0,loadedThrough=0,hasMoreVideos=false,videoPageSize=100,loadingVideos=false;
+const CATALOG_PAGE_SIZE=24;
+let catalogQuery="",catalogCategory="",catalogPage=0,catalogTotal=0,catalogCategoriesLoaded=false,searchTimer=null;
 const homeEl=el("home"),detailEl=el("detail"),modal=el("modal"),form=el("authForm"),msg=el("msg"),player=el("videoPlayer");
 function setMessage(t){msg.textContent=t||""}
 function setAuthMode(m){
@@ -386,6 +388,8 @@ async function loadVideos(){
   catalogTotal=Number(rows[0]?.total_count||0);
   videos=rows.map((v,i)=>{
    const playback=String(v.playback_url||"");
+   const rightsStatus=String(v.rights_status||"");
+   const hasPlayback=playback.startsWith("https://")&&rightsStatus==="approved_stream"&&v.playback_approved===true;
    return {
     id:String(v.id),
     slug:"catalog-"+String(v.id),
@@ -396,9 +400,10 @@ async function loadVideos(){
     release_year:v.release_year??"",
     duration_seconds:Number(v.duration_seconds||0)||0,
     rating:"",
-    playback_url:playback,
-    rights_status:String(v.rights_status||""),
-    video_sources:playback.startsWith("https://")?[{source_type:/\.m3u8(?:$|[?#])/i.test(playback)?"hls":"mp4",source_url:playback}]:[]
+    has_playback:hasPlayback,
+    playback_url:hasPlayback?playback:"",
+    rights_status:rightsStatus,
+    video_sources:hasPlayback?[{source_type:/\.m3u8(?:$|[?#])/i.test(playback)?"hls":"mp4",source_url:playback}]:[]
    };
   });
   renderVideos(videos);
@@ -443,12 +448,6 @@ function card(v){
 function emptyState(title,text,retry){
  return '<div class="empty" role="status"><span class="empty-ic" aria-hidden="true">▶</span><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p>'+(retry?'<button type="button" class="abtn" onclick="loadVideos()">Tải lại</button>':'')+'</div>';
 }
-function renderVideos(list,filtered){
- const ordered=[...list].sort((a,b)=>{if(activeSort==="most-viewed")return(b.view_count||0)-(a.view_count||0);if(activeSort==="popular"){const age=v=>Math.max(1,(Date.now()-(Date.parse(v.published_at||"")||Date.now()))/86400000);return(b.view_count||0)/age(b)-(a.view_count||0)/age(a)}return(Date.parse(b.published_at||"")||0)-(Date.parse(a.published_at||"")||0)});
- el("pagi").parentElement.hidden=!ordered.length;
- el("grid").innerHTML=ordered.length?ordered.map(card).join(""):(filtered
-  ?emptyState("Không có video trong mục này","Hãy chọn mục khác hoặc quay lại tab Tất cả.")
-  :emptyState("Chưa có video nào","Video mới sẽ xuất hiện tại đây ngay khi được duyệt và xuất bản. Vui lòng quay lại sau.",true));
 function renderVideos(list){
  el("grid").innerHTML=list.length?list.map(card).join(""):emptyState(
   "Chưa có video được duyệt",
@@ -481,7 +480,7 @@ async function openVideo(slug){
  detailEl.querySelector(".desc").innerHTML="<p>"+esc(v.description||"Chưa có mô tả.")+"</p>";
  detailEl.querySelector(".bc .cur").textContent=v.title;
  detailEl.querySelector(".bc").querySelector("a").onclick=e=>{e.preventDefault();location.hash=""};
- el("playerStatus").textContent=v.has_playback?"Nguồn phát đã qua duyệt quyền.":"Chưa có nguồn phát đã duyệt. Video này chỉ hiển thị thông tin.";
+ el("playerStatus").textContent=v.has_playback?"Nguồn phát đã qua duyệt quyền.":"Nguồn phát chưa được duyệt hoặc chưa cấu hình. Video này chỉ hiển thị thông tin.";
  player.controls=!!v.has_playback;
  if(currentUser){const saved=Number(localStorage.getItem("hxx_progress_"+currentUser.id+"_"+v.id)||0);if(saved>10)player.addEventListener("loadedmetadata",()=>{if(player.duration>saved)player.currentTime=saved},{once:true});}
  if(v.has_playback&&v.video_sources.length)playSource(v.video_sources[0]);else stopPlayer();
