@@ -37,7 +37,7 @@ const expiry=id=>val(id)?new Date(val(id)+"T23:59:59.000Z").toISOString():"";
 function render(){document.getElementById("providerJson").value=JSON.stringify(p,null,2);document.getElementById("videoJson").value=JSON.stringify(v,null,2);}
 document.getElementById("saveProvider").onclick=()=>{
  const id=val("provider"), meta=bool("pMeta"), stream=bool("pStream");
- p[id]={approved:meta,enabled:meta,rightsHolder:val("pHolder"),licenseReference:val("pLicense"),evidenceUrl:val("pEvidence"),documentationUrl:val("pDocs"),expiresAt:expiry("pExpiry"),regions:[val("pRegion")],streamingApproved:stream,streamingRightsReference:val("pStreamRef"),streamingEvidenceUrl:val("pStreamEvidence"),playbackMode:stream?"metadata_and_stream":"metadata_only"};
+ p[id]={approved:meta,enabled:meta,authMode:"none",rightsHolder:val("pHolder"),licenseReference:val("pLicense"),evidenceUrl:val("pEvidence"),documentationUrl:val("pDocs"),expiresAt:expiry("pExpiry"),regions:[val("pRegion")],streamingApproved:stream,streamingRightsReference:val("pStreamRef"),streamingEvidenceUrl:val("pStreamEvidence"),playbackMode:stream?"metadata_and_stream":"metadata_only"};
  render();
 };
 document.getElementById("saveVideo").onclick=()=>{
