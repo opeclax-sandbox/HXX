@@ -5,7 +5,7 @@ export default async function handler(req,res){
  const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit||"100",10)||100));
  const offset=Math.max(0,Number.parseInt(req.query.offset||"0",10)||0);
  const q=typeof req.query.q==="string"?req.query.q.slice(0,200):"";
- const url=new URL("https://hub.ocodejs.studio/external/v1/videos");
+ const url=new URL("https://hcclip.zite.so/external/v1/videos");
  url.searchParams.set("limit",String(limit));url.searchParams.set("offset",String(offset));if(q)url.searchParams.set("q",q);
  try{
   const upstream=await fetch(url.toString(),{method:"GET",headers:{"X-API-Key":key,"Accept":"application/json"},signal:AbortSignal.timeout(15000)});
