@@ -364,7 +364,7 @@ function emptyState(title,text,retry){
  return '<div class="empty" role="status"><span class="empty-ic" aria-hidden="true">▶</span><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p>'+(retry?'<button type="button" class="abtn" onclick="loadVideos()">Tải lại</button>':'')+'</div>';
 }
 function renderVideos(list,filtered){
- const ordered=[...list].sort((a,b)=>activeSort==="most-viewed"?(b.view_count||0)-(a.view_count||0):(Date.parse(b.published_at||"")||0)-(Date.parse(a.published_at||"")||0));
+ const ordered=[...list].sort((a,b)=>{if(activeSort==="most-viewed")return(b.view_count||0)-(a.view_count||0);if(activeSort==="popular"){const age=v=>Math.max(1,(Date.now()-(Date.parse(v.published_at||"")||Date.now()))/86400000);return(b.view_count||0)/age(b)-(a.view_count||0)/age(a)}return(Date.parse(b.published_at||"")||0)-(Date.parse(a.published_at||"")||0)});
  el("pagi").parentElement.hidden=!ordered.length;
  el("grid").innerHTML=ordered.length?ordered.map(card).join(""):(filtered
   ?emptyState("Không có video trong mục này","Hãy chọn mục khác hoặc quay lại tab Tất cả.")
