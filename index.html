@@ -209,7 +209,7 @@ body.lock{overflow:hidden}
     <button class="ibtn" id="menu" aria-label="Bật/tắt menu">☰</button>
     <a class="logo" href="#" aria-label="HXX.COM"><svg viewBox="0 0 330 84" height="30" aria-hidden="true"><text x="4" y="64" font-family="Poppins,'Segoe UI',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-1"><tspan fill="#e0101f">HXX</tspan><tspan fill="#000" stroke="#6b6b72" stroke-width="1.5">.</tspan><tspan fill="#c9c9d0">COM</tspan></text></svg></a>
   </div>
-  <form class="hsearch" onsubmit="return false"><input placeholder="Tìm tiêu đề, mã, diễn viên…" aria-label="Tìm kiếm"></form>
+  <form class="hsearch" onsubmit="return false"><input placeholder="Tìm tiêu đề, mã video, mô tả, thể loại…" aria-label="Tìm kiếm"></form>
   <div class="r">
     <button class="ibtn" aria-label="Ngôn ngữ">VI ▾</button>
     <div id="guest" class="gbox"><button class="ibtn" id="openLogin">Đăng nhập</button><button class="ibtn red" id="openReg">Đăng ký</button></div>
@@ -236,7 +236,7 @@ body.lock{overflow:hidden}
       <section class="hero">
         <form class="bigsearch" onsubmit="return false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input placeholder="Tìm tiêu đề, mã, diễn viên…" aria-label="Tìm kiếm lớn">
+          <input placeholder="Tìm tiêu đề, mã video, mô tả, thể loại…" aria-label="Tìm kiếm lớn">
         </form>
       </section>
 
@@ -312,6 +312,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const tabs=["Mới nhất","Thịnh hành","Phổ biến"];
 const sorts=["Ngày phát hành","Cập nhật gần đây"];
 let videos=[],currentUser=null,currentVideo=null,hls=null,authMode="login",lastFocus=null,lastSavedAt=0;
+const CATALOG_PAGE_SIZE=24;
+let catalogPage=0,catalogQuery="",catalogCategory="",catalogTotal=0,catalogCategoriesLoaded=false,searchTimer=null;
 const homeEl=el("home"),detailEl=el("detail"),modal=el("modal"),form=el("authForm"),msg=el("msg"),player=el("videoPlayer");
 function setMessage(t){msg.textContent=t||""}
 function setAuthMode(m){
@@ -331,27 +333,74 @@ function renderUser(){
 async function refreshSession(){
  const {data}=await db.auth.getSession();currentUser=data.session?.user||null;renderUser();
 }
+async function loadCategories(){
+ const {data,error}=await db.rpc("hxx_catalog_categories");
+ if(error)throw error;
+ const categories=[...new Set((data||[]).map(row=>String(row.category||"").trim()).filter(Boolean))];
+ el("tabs").innerHTML=["Tất cả",...categories].map((g,i)=>'<button class="pill'+(i===0?' on':'')+'" data-genre="'+esc(g)+'">'+esc(g)+'</button>').join("");
+ el("tabs").onclick=e=>{
+  const b=e.target.closest("button[data-genre]");if(!b)return;
+  catalogCategory=b.dataset.genre==="Tất cả"?"":b.dataset.genre;
+  catalogPage=0;
+  el("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+  loadVideos();
+ };
+ catalogCategoriesLoaded=true;
+}
 async function loadVideos(){
- const grid=el("grid");grid.innerHTML='<p class="note">Đang tải danh mục video đã duyệt từ Telegram Hub…</p>';
+ const grid=el("grid");grid.innerHTML='<p class="note">Đang tải danh mục đã duyệt từ Supabase…</p>';
  try{
-  const params=new URLSearchParams({limit:"30",offset:"0"});
-  const response=await fetch("/api/videos?"+params.toString(),{headers:{Accept:"application/json"}});
-  const body=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(body.error||("Telegram Hub trả HTTP "+response.status));
-  const rows=Array.isArray(body)?body:(body.videos||body.items||body.data?.videos||body.data?.items||body.data||[]);
-  if(!Array.isArray(rows))throw new Error("Định dạng danh mục từ Telegram Hub chưa đúng.");
+  if(!catalogCategoriesLoaded)await loadCategories();
+  const {data,error}=await db.rpc("hxx_search_catalog",{
+   p_query:catalogQuery,
+   p_category:catalogCategory,
+   p_limit:CATALOG_PAGE_SIZE,
+   p_offset:catalogPage*CATALOG_PAGE_SIZE
+  });
+  if(error)throw error;
+  const rows=Array.isArray(data)?data:[];
+  catalogTotal=Number(rows[0]?.total_count||0);
   videos=rows.map((v,i)=>{
-   const sourceId=String(v.source_id??v.sourceId??v.chat_id??v.channel_id??"");
-   const messageId=String(v.message_id??v.messageId??v.id??"");
-   const playback=String(v.playback_url??v.media_url??v.url??"");
-   const poster=String(v.poster_url??v.thumbnail_url??v.thumbnail??v.poster??"");
-   return {id:(sourceId&&messageId)?sourceId+":"+messageId:String(v.id??i),source_id:sourceId,message_id:messageId,slug:sourceId+"_"+messageId,title:String(v.title??v.name??v.file_name??("Video "+(i+1))),description:String(v.description??""),poster_path:poster,genre:String(v.category??v.genre??"VIDEO"),release_year:v.release_year??"",duration_seconds:Number(v.duration_seconds??v.duration??0)||0,rating:String(v.quality??v.resolution??""),playback_url:playback,video_sources:playback?[{source_type:/\.m3u8(?:$|\?)/i.test(playback)?"hls":"file",source_url:playback}]:[]};
-  }).filter(v=>v.playback_url.startsWith("https://"));
+   const playback=String(v.playback_url||"");
+   return {
+    id:String(v.id),
+    slug:"catalog-"+String(v.id),
+    title:String(v.title||("Video "+(i+1))),
+    description:String(v.description||""),
+    poster_path:String(v.poster_url||""),
+    genre:String(v.category||"Khác"),
+    release_year:v.release_year??"",
+    duration_seconds:Number(v.duration_seconds||0)||0,
+    rating:"",
+    playback_url:playback,
+    rights_status:String(v.rights_status||""),
+    video_sources:playback.startsWith("https://")?[{source_type:/\.m3u8(?:$|[?#])/i.test(playback)?"hls":"mp4",source_url:playback}]:[]
+   };
+  });
   renderVideos(videos);
-  const genres=[...new Set(videos.map(v=>v.genre).filter(Boolean))];
-  el("tabs").innerHTML=['Tất cả',...genres].map((g,i)=>'<button class="pill'+(i===0?' on':'')+'" data-genre="'+esc(g)+'">'+esc(g)+'</button>').join("");
-  el("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;el("tabs").querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");const g=b.dataset.genre;g==="Tất cả"?renderVideos(videos):renderVideos(videos.filter(v=>v.genre===g),true)};
- }catch(error){el("pagi").parentElement.hidden=true;grid.innerHTML=emptyState("Không tải được video","Lỗi: "+error.message,true)}
+  renderPagination();
+ }catch(error){
+  catalogTotal=0;videos=[];renderPagination();
+  grid.innerHTML=emptyState("Không tải được danh mục","Lỗi: "+error.message,true);
+ }
+}
+function renderPagination(){
+ const root=el("pagi"),nav=root.parentElement,totalPages=Math.ceil(catalogTotal/CATALOG_PAGE_SIZE);
+ nav.hidden=totalPages<=1;
+ if(totalPages<=1){root.innerHTML="";return}
+ const first=Math.max(0,Math.min(catalogPage-2,totalPages-5));
+ const last=Math.min(totalPages,first+5);
+ const buttons=[];
+ if(catalogPage>0)buttons.push('<button type="button" data-page="'+(catalogPage-1)+'" aria-label="Trang trước">‹</button>');
+ for(let page=first;page<last;page++)buttons.push('<button type="button" data-page="'+page+'" class="'+(page===catalogPage?'on':'')+'" aria-current="'+(page===catalogPage?'page':'false')+'">'+(page+1)+'</button>');
+ if(catalogPage+1<totalPages)buttons.push('<button type="button" data-page="'+(catalogPage+1)+'" aria-label="Trang sau">›</button>');
+ root.innerHTML=buttons.join("");
+ root.onclick=e=>{
+  const button=e.target.closest("button[data-page]");if(!button)return;
+  catalogPage=Number(button.dataset.page)||0;
+  loadVideos();
+  window.scrollTo({top:0,behavior:"smooth"});
+ };
 }
 function card(v){
  const dur=v.duration_seconds?Math.floor(v.duration_seconds/60)+":"+String(v.duration_seconds%60).padStart(2,"0"):"HLS";
@@ -361,11 +410,14 @@ function card(v){
 function emptyState(title,text,retry){
  return '<div class="empty" role="status"><span class="empty-ic" aria-hidden="true">▶</span><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p>'+(retry?'<button type="button" class="abtn" onclick="loadVideos()">Tải lại</button>':'')+'</div>';
 }
-function renderVideos(list,filtered){
- el("pagi").parentElement.hidden=!list.length;
- el("grid").innerHTML=list.length?list.map(card).join(""):(filtered
-  ?emptyState("Không có video trong mục này","Hãy chọn mục khác hoặc quay lại tab Tất cả.")
-  :emptyState("Chưa có video nào","Video mới sẽ xuất hiện tại đây ngay khi được duyệt và xuất bản. Vui lòng quay lại sau.",true));
+function renderVideos(list){
+ el("grid").innerHTML=list.length?list.map(card).join(""):emptyState(
+  "Chưa có video được duyệt",
+  catalogQuery||catalogCategory
+   ?"Không tìm thấy video phù hợp với bộ lọc hiện tại."
+   :"Danh mục đang chờ quản trị viên duyệt quyền sử dụng và xuất bản. Video mới chưa được tự động công khai.",
+  true
+ );
 }
 function stopPlayer(){
  if(hls){hls.destroy();hls=null}
@@ -390,9 +442,9 @@ async function openVideo(slug){
  detailEl.querySelector(".desc").innerHTML="<p>"+esc(v.description||"Chưa có mô tả.")+"</p>";
  detailEl.querySelector(".bc .cur").textContent=v.title;
  detailEl.querySelector(".bc").querySelector("a").onclick=e=>{e.preventDefault();location.hash=""};
- el("playerStatus").textContent=v.video_sources.length?"Nguồn demo HLS đã sẵn sàng":"Chưa có nguồn phát đã duyệt.";
+ el("playerStatus").textContent=v.video_sources.length?"Nguồn phát đã được duyệt.":"Nguồn phát chưa được duyệt hoặc chưa cấu hình.";
  if(currentUser){const saved=Number(localStorage.getItem("hxx_progress_"+currentUser.id+"_"+v.id)||0);if(saved>10)player.addEventListener("loadedmetadata",()=>{if(player.duration>saved)player.currentTime=saved},{once:true});}
- playSource(v.video_sources[0]);
+ if(v.video_sources.length)playSource(v.video_sources[0]);else stopPlayer();
  const acts=detailEl.querySelectorAll(".abtn");
  acts[0].onclick=()=>{acts[0].classList.toggle("on")};
  acts[1].onclick=()=>toggleFavorite(v,acts[1]);
@@ -422,9 +474,10 @@ function route(){
 function setupSearch(){
  const inputs=[...document.querySelectorAll(".hsearch input,.bigsearch input")];
  inputs.forEach(input=>input.addEventListener("input",()=>{
-  const q=input.value.trim().toLocaleLowerCase("vi");
   inputs.forEach(other=>{if(other!==input)other.value=input.value});
-  renderVideos(videos.filter(v=>(v.title+" "+v.slug+" "+(v.genre||"")).toLocaleLowerCase("vi").includes(q)));
+  catalogQuery=input.value.trim();
+  window.clearTimeout(searchTimer);
+  searchTimer=window.setTimeout(()=>{catalogPage=0;loadVideos()},280);
  }));
 }
 el("menu").onclick=()=>document.body.classList.toggle("menu");
@@ -464,7 +517,7 @@ zb.onclick=e=>{e.stopPropagation();setZoom(!isZoom())};pl.addEventListener("dblc
 addEventListener("keydown",e=>{if(detailEl.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="f"||e.key==="F")setZoom(!isZoom());if(e.key==="Escape"&&overlay)overlayOff()});
 addEventListener("hashchange",route);
 db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderUser()});
-(async()=>{await refreshSession();await loadVideos();setupSearch();route()})();
+(async()=>{await refreshSession();await loadCategories();await loadVideos();setupSearch();route()})();
 </script>
 </body>
 </html>
