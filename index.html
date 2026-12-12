@@ -420,7 +420,8 @@ async function openVideo(slug){
  detailEl.querySelector(".desc").innerHTML="<p>"+esc(v.description||"Chưa có mô tả.")+"</p>";
  detailEl.querySelector(".bc .cur").textContent=v.title;
  detailEl.querySelector(".bc").querySelector("a").onclick=e=>{e.preventDefault();location.hash=""};
- el("playerStatus").textContent=v.has_playback?"Nguồn phát đã qua duyệt quyền.":"Chưa có nguồn phát đã duyệt. Video này chỉ hiển thị thông tin.";\n player.controls=!!v.has_playback;
+ el("playerStatus").textContent=v.has_playback?"Nguồn phát đã qua duyệt quyền.":"Chưa có nguồn phát đã duyệt. Video này chỉ hiển thị thông tin.";
+ player.controls=!!v.has_playback;
  if(currentUser){const saved=Number(localStorage.getItem("hxx_progress_"+currentUser.id+"_"+v.id)||0);if(saved>10)player.addEventListener("loadedmetadata",()=>{if(player.duration>saved)player.currentTime=saved},{once:true});}
  if(v.has_playback&&v.video_sources.length)playSource(v.video_sources[0]);else stopPlayer();
  const views=detailEl.querySelector(".mi");if(views&&!views.querySelector("[data-view-count]")){const span=document.createElement("span");span.dataset.viewCount="1";span.textContent=formatViews(v.view_count);views.appendChild(span)}
