@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>HXX · Rights Manager</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#0b0e14;color:#eef2f8}*{box-sizing:border-box}body{margin:0;padding:24px;max-width:1100px;margin:auto}h1{font-size:28px}p,.muted{color:#a8b2c3}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.card{background:#151b26;border:1px solid #293244;border-radius:14px;padding:18px;margin:16px 0}label{display:block;font-size:13px;color:#bdc7d8;margin:12px 0 5px}input,select,textarea{width:100%;padding:11px;border-radius:8px;border:1px solid #354158;background:#0d1320;color:#fff}textarea{min-height:130px;font-family:ui-monospace,monospace}button{padding:12px 16px;border:0;border-radius:9px;background:#8bd5ff;color:#07111b;font-weight:700;margin:12px 8px 0 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080c13;padding:14px;border-radius:10px;max-height:360px;overflow:auto}.status{display:inline-block;padding:5px 9px;border-radius:20px;background:#4b3b18;color:#ffd989;font-size:12px}.note{border-left:3px solid #d6a84b;padding:10px 14px;background:#211b10}
+</style></head><body>
+<h1>HXX · Quản lý hồ sơ quyền</h1>
+<p>Nhập hồ sơ provider và hồ sơ từng phim. Công cụ tạo JSON để lưu vào Vercel Environment Variables; trang không tự phê duyệt hoặc tự ghi đè Production.</p>
+<div class="note">Mặc định cả 5 nguồn ở trạng thái <b>CHỜ</b>. Chỉ nhập trạng thái đã được đối chiếu với giấy phép và bằng chứng thực tế. Quyền metadata không đồng nghĩa quyền phát trực tuyến.</div>
+<section class="card"><h2>1. Hồ sơ cấp quyền nhà cung cấp</h2><div class="grid">
+<div><label>Nhà cung cấp</label><select id="provider"><option value="souavzy">Souavzy</option><option value="apiyutu">ApiYutu</option><option value="lbapi9">LBApi9</option><option value="slapibf">Slapibf</option><option value="jipinvip1">JipinVIP1</option></select></div>
+<div><label>Chủ thể quyền</label><input id="pHolder"></div><div><label>Mã giấy phép</label><input id="pLicense"></div>
+<div><label>URL bằng chứng quyền dữ liệu (HTTPS)</label><input id="pEvidence" type="url"></div><div><label>URL tài liệu/API (HTTPS)</label><input id="pDocs" type="url"></div>
+<div><label>Ngày hết hạn (ISO hoặc ngày)</label><input id="pExpiry" type="date"></div><div><label>Khu vực</label><select id="pRegion"><option value="VN">Việt Nam (VN)</option><option value="GLOBAL">Toàn cầu (GLOBAL)</option></select></div>
+<div><label>Quyền metadata</label><select id="pMeta"><option value="false">Chưa xác minh</option><option value="true">Đã xác minh</option></select></div>
+<div><label>Quyền phát trực tuyến</label><select id="pStream"><option value="false">Chưa xác minh / chưa cấp</option><option value="true">Đã xác minh trong giấy phép</option></select></div>
+<div><label>Mã tham chiếu quyền streaming</label><input id="pStreamRef"></div><div><label>URL bằng chứng quyền streaming (HTTPS)</label><input id="pStreamEvidence" type="url"></div>
+</div><button id="saveProvider">Tạo/cập nhật hồ sơ provider</button><span class="status">Không tự phê duyệt</span></section>
+<section class="card"><h2>2. Hồ sơ xác minh từng phim</h2><div class="grid">
+<div><label>Provider ID</label><select id="vProvider"><option>souavzy</option><option>apiyutu</option><option>lbapi9</option><option>slapibf</option><option>jipinvip1</option></select></div>
+<div><label>Source video ID</label><input id="vId"></div><div><label>Chủ thể quyền</label><input id="vHolder"></div><div><label>Mã giấy phép</label><input id="vLicense"></div>
+<div><label>Nhà sản xuất / chủ thể tạo nội dung</label><input id="vCreator"></div><div><label>URL video nguồn (HTTPS)</label><input id="vSource" type="url"></div>
+<div><label>URL bằng chứng quyền phim (HTTPS)</label><input id="vEvidence" type="url"></div><div><label>Ngày hết hạn</label><input id="vExpiry" type="date"></div>
+<div><label>Đã xác minh nguồn</label><select id="vSourceOk"><option value="false">Chưa</option><option value="true">Có</option></select></div>
+<div><label>Đã xác minh quyền sở hữu/phân phối</label><select id="vOwnerOk"><option value="false">Chưa</option><option value="true">Có</option></select></div>
+<div><label>Đã xác minh người biểu diễn đủ 18+</label><select id="vAgeOk"><option value="false">Chưa</option><option value="true">Có</option></select></div>
+<div><label>Đã xác minh sự đồng thuận</label><select id="vConsentOk"><option value="false">Chưa</option><option value="true">Có</option></select></div>
+<div><label>Quyền metadata</label><select id="vMeta"><option value="false">Chưa xác minh</option><option value="true">Đã xác minh</option></select></div>
+<div><label>Quyền phát trực tuyến</label><select id="vStream"><option value="false">Chưa xác minh / chưa cấp</option><option value="true">Đã xác minh trong giấy phép</option></select></div>
+<div><label>Mã tham chiếu quyền streaming</label><input id="vStreamRef"></div><div><label>URL bằng chứng streaming (HTTPS)</label><input id="vStreamEvidence" type="url"></div>
+</div><button id="saveVideo">Tạo/cập nhật hồ sơ phim</button></section>
+<section class="card"><h2>3. JSON xuất ra</h2><p class="muted">Sao chép hai giá trị này vào biến môi trường Vercel Preview trước. Chỉ đưa sang Production sau khi kiểm tra và phê duyệt.</p><label>VIDEO_PROVIDER_RIGHTS_JSON</label><textarea id="providerJson" readonly>{}</textarea><button data-copy="providerJson">Sao chép JSON provider</button>
+<label>VIDEO_VIDEO_RIGHTS_JSON</label><textarea id="videoJson" readonly>{}</textarea><button data-copy="videoJson">Sao chép JSON phim</button>
+</section>
+<script>
+const p={},v={};const val=id=>document.getElementById(id).value;const bool=id=>val(id)==="true";
+const expiry=id=>val(id)?new Date(val(id)+"T23:59:59.000Z").toISOString():"";
+function render(){document.getElementById("providerJson").value=JSON.stringify(p,null,2);document.getElementById("videoJson").value=JSON.stringify(v,null,2);}
+document.getElementById("saveProvider").onclick=()=>{
+ const id=val("provider"), meta=bool("pMeta"), stream=bool("pStream");
+ p[id]={approved:meta,enabled:meta,authMode:"none",rightsHolder:val("pHolder"),licenseReference:val("pLicense"),evidenceUrl:val("pEvidence"),documentationUrl:val("pDocs"),expiresAt:expiry("pExpiry"),regions:[val("pRegion")],streamingApproved:stream,streamingRightsReference:val("pStreamRef"),streamingEvidenceUrl:val("pStreamEvidence"),playbackMode:stream?"metadata_and_stream":"metadata_only"};
+ render();
+};
+document.getElementById("saveVideo").onclick=()=>{
+ const providerId=val("vProvider"),sourceContentId=val("vId");if(!sourceContentId){alert("Nhập Source video ID.");return;}
+ const meta=bool("vMeta"),stream=bool("vStream"),key=providerId+":"+sourceContentId;
+ v[key]={providerId,sourceContentId,approved:meta,enabled:meta,rightsHolder:val("vHolder"),licenseReference:val("vLicense"),creator:val("vCreator"),sourceUrl:val("vSource"),evidenceUrl:val("vEvidence"),expiresAt:expiry("vExpiry"),sourceVerified:bool("vSourceOk"),ownershipVerified:bool("vOwnerOk"),performerAgeVerified:bool("vAgeOk"),performerConsentVerified:bool("vConsentOk"),regions:["VN"],permittedUses:[...(meta?["metadata_only"]:[]),...(stream?["stream"]:[])],streamingApproved:stream,streamingRightsReference:val("vStreamRef"),streamingEvidenceUrl:val("vStreamEvidence")};
+ render();
+};
+document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{const t=document.getElementById(b.dataset.copy);await navigator.clipboard.writeText(t.value);b.textContent="Đã sao chép";});
+</script></body></html>
