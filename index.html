@@ -196,6 +196,8 @@ body.lock{overflow:hidden}
 .empty h2{margin:4px 0 0;font-size:17px}
 .empty p{margin:0;max-width:420px;color:var(--mute);line-height:1.5;text-wrap:pretty}
 .empty .abtn{margin-top:6px}
+
+.sync-admin{padding-top:18px}.sync-note{color:var(--mute);max-width:850px}.sync-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.sync-message{min-height:24px;color:var(--mute)}.sync-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.sync-stats>div{border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}.sync-stats span{font-size:12px;color:var(--mute)}.sync-stats strong{font-size:22px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}@media(min-width:700px){.sync-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}.sync-admin .abtn:disabled{opacity:.5;cursor:wait}
 </style>
 <script>
   window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
@@ -214,7 +216,7 @@ body.lock{overflow:hidden}
     <button class="ibtn" aria-label="Ngôn ngữ">VI ▾</button>
     <div id="guest" class="gbox"><button class="ibtn" id="openLogin">Đăng nhập</button><button class="ibtn red" id="openReg">Đăng ký</button></div>
     <div id="userbox" class="ubox" hidden><button class="ibtn" id="uBtn" aria-haspopup="menu" aria-expanded="false">ai ▾</button>
-      <div class="umenu" id="uMenu" role="menu" hidden><button role="menuitem">Hồ sơ</button><button role="menuitem">Video đã lưu</button><button role="menuitem" id="logout">Đăng xuất</button></div></div>
+      <div class="umenu" id="uMenu" role="menu" hidden><button role="menuitem">Hồ sơ</button><button role="menuitem">Video đã lưu</button><button role="menuitem" id="openSyncAdmin" hidden>Đồng bộ Telegram Hub</button><button role="menuitem" id="logout">Đăng xuất</button></div></div>
   </div>
 </header>
 
@@ -274,6 +276,27 @@ body.lock{overflow:hidden}
       <div class="grid" id="rel"></div>
     </div>
 
+    <section class="wrap sync-admin" id="syncAdmin" hidden aria-labelledby="syncTitle">
+      <div class="panel2">
+        <h1 class="h1d" id="syncTitle">Đồng bộ Telegram Hub</h1>
+        <p class="sync-note">Nhập toàn bộ metadata theo từng lô. Video mới được lưu ở trạng thái chờ duyệt; không tự động công khai hoặc bật phát khi chưa xác minh quyền.</p>
+        <div class="sync-actions">
+          <button class="abtn" id="syncRun" type="button">↻ Đồng bộ toàn bộ video</button>
+          <button class="abtn" id="syncRefresh" type="button">Làm mới thống kê</button>
+        </div>
+        <p class="sync-message" id="syncMessage" role="status">Sẵn sàng.</p>
+        <div class="sync-stats">
+          <div><span>Tổng trong kho</span><strong id="syncCatalog">—</strong></div>
+          <div><span>Đã lấy</span><strong id="syncFetched">—</strong></div>
+          <div><span>Đã nhập mới</span><strong id="syncStaged">—</strong></div>
+          <div><span>Trùng</span><strong id="syncDuplicates">—</strong></div>
+          <div><span>Lỗi / bị loại</span><strong id="syncErrors">—</strong></div>
+          <div><span>Còn lại</span><strong id="syncRemaining">—</strong></div>
+          <div><span>Chờ duyệt quyền</span><strong id="syncPending">—</strong></div>
+          <div><span>Trạng thái job</span><strong id="syncStatus">—</strong></div>
+        </div>
+      </div>
+    </section>
     <footer class="foot">
       <div class="lg"><b>HXX</b>.COM</div>
       <p>Kho video cập nhật mỗi ngày, phân loại rõ ràng, tìm kiếm nhanh theo mã hoặc tên, xem mượt trên mọi thiết bị.</p>
@@ -313,7 +336,7 @@ const tabs=["Mới nhất","Thịnh hành","Phổ biến"];
 const sorts=["Ngày phát hành","Cập nhật gần đây"];
 let videos=[],currentUser=null,currentVideo=null,hls=null,authMode="login",lastFocus=null,lastSavedAt=0;
 const CATALOG_PAGE_SIZE=24;
-let catalogPage=0,catalogQuery="",catalogCategory="",catalogTotal=0,catalogCategoriesLoaded=false,searchTimer=null;
+let catalogPage=0,catalogQuery="",catalogCategory="",catalogTotal=0,catalogCategoriesLoaded=false,searchTimer=null,syncRunning=false;
 const homeEl=el("home"),detailEl=el("detail"),modal=el("modal"),form=el("authForm"),msg=el("msg"),player=el("videoPlayer");
 function setMessage(t){msg.textContent=t||""}
 function setAuthMode(m){
@@ -326,8 +349,10 @@ function setAuthMode(m){
 }
 function openModal(m){lastFocus=document.activeElement;setAuthMode(m);modal.hidden=false;document.body.classList.add("lock");el("em").focus()}
 function closeModal(){modal.hidden=true;document.body.classList.remove("lock");form.reset();setMessage("");if(lastFocus?.focus)lastFocus.focus()}
+function isAdminUser(){return currentUser?.app_metadata?.role==="admin"||(Array.isArray(currentUser?.app_metadata?.roles)&&currentUser.app_metadata.roles.includes("admin"));}
 function renderUser(){
  el("guest").hidden=!!currentUser;el("userbox").hidden=!currentUser;
+ el("openSyncAdmin").hidden=!isAdminUser();
  if(currentUser)el("uBtn").textContent=((currentUser.user_metadata?.display_name)||currentUser.email?.split("@")[0]||"Tài khoản")+" ▾";
 }
 async function refreshSession(){
@@ -467,10 +492,90 @@ player.addEventListener("ended",()=>{
  if(currentUser&&currentVideo)localStorage.setItem("hxx_progress_"+currentUser.id+"_"+currentVideo.id,String(Math.floor(player.duration||0)));
 });
 function route(){
+ const admin=location.hash==="#admin";
+ if(admin&&isAdminUser()){stopPlayer();currentVideo=null;homeEl.hidden=true;detailEl.hidden=true;el("syncAdmin").hidden=false;window.scrollTo(0,0);loadSyncStatus();return}
+ el("syncAdmin").hidden=true;
  const match=location.hash.match(/^#watch\/(.+)$/);
  if(match){openVideo(decodeURIComponent(match[1]));return}
  stopPlayer();currentVideo=null;homeEl.hidden=false;detailEl.hidden=true;window.scrollTo(0,0);
 }
+
+function syncMessage(value){el("syncMessage").textContent=value||""}
+async function hxxAdminRequest(method,body){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data.session?.access_token)throw new Error("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.");
+ if(!isAdminUser())throw new Error("Tài khoản không có quyền quản trị.");
+ const response=await fetch(SUPABASE_URL+"/functions/v1/hxx-admin-sync",{method,headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+data.session.access_token,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+ const result=await response.json().catch(()=>({error:"Phản hồi quản trị không hợp lệ."}));
+ if(!response.ok)throw new Error(result.error||("HTTP "+response.status));
+ if(result.error)throw new Error(result.error);
+ return result;
+}
+function hubRows(payload){
+ const candidates=[payload?.videos,payload?.items,payload?.list,payload?.results,payload?.data?.videos,payload?.data?.items,payload?.data?.list,payload?.data?.results,payload?.data];
+ return candidates.find(Array.isArray)||(Array.isArray(payload)?payload:null);
+}
+function hubTotal(payload){
+ const values=[payload?.total,payload?.total_count,payload?.totalCount,payload?.pagination?.total,payload?.pagination?.total_count,payload?.meta?.total,payload?.data?.total,payload?.data?.pagination?.total];
+ for(const value of values){const n=Number(value);if(value!==null&&value!==undefined&&Number.isFinite(n)&&n>=0)return n}
+ return null;
+}
+async function loadSyncStatus(){
+ if(!isAdminUser())return;
+ try{
+  const data=await hxxAdminRequest("GET"),totals=data.totals||{};
+  el("syncCatalog").textContent=Number(data.catalog_count??0).toLocaleString("vi-VN");
+  el("syncFetched").textContent=Number(totals.fetched??0).toLocaleString("vi-VN");
+  el("syncStaged").textContent=Number(totals.staged??0).toLocaleString("vi-VN");
+  el("syncDuplicates").textContent=Number(totals.duplicates??0).toLocaleString("vi-VN");
+  el("syncErrors").textContent=Number(totals.errors??0).toLocaleString("vi-VN");
+  el("syncRemaining").textContent=data.remaining===null||data.remaining===undefined?"Chưa xác định":Number(data.remaining).toLocaleString("vi-VN");
+  el("syncPending").textContent=Number(data.pending_review??0).toLocaleString("vi-VN");
+  const latest=(data.jobs||[]).find(job=>job.source_id==="telegram-hub");
+  el("syncStatus").textContent=latest?.status||"Chưa chạy";
+ }catch(error){syncMessage("Không tải được trạng thái: "+error.message)}
+}
+async function syncAllTelegramHubVideos(){
+ if(!isAdminUser()||syncRunning)return;
+ syncRunning=true;el("syncRun").disabled=true;el("syncRefresh").disabled=true;
+ let offset=0,jobId=null,batches=0,total=null,fetched=0,staged=0,duplicates=0,rejected=0;
+ const limit=100,maxBatches=500;
+ try{
+  syncMessage("Đang kết nối Telegram Hub…");
+  while(batches<maxBatches){
+   const url="/api/videos?"+new URLSearchParams({limit:String(limit),offset:String(offset)});
+   const response=await fetch(url,{headers:{Accept:"application/json"},cache:"no-store"});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.error||("Telegram Hub trả HTTP "+response.status));
+   const rows=hubRows(payload);
+   if(!Array.isArray(rows))throw new Error("Telegram Hub trả về định dạng danh sách không hợp lệ.");
+   const reportedTotal=hubTotal(payload);if(reportedTotal!==null)total=reportedTotal;
+   if(!rows.length){if(jobId)await hxxAdminRequest("POST",{action:"complete",job_id:jobId});break}
+   const explicitMore=payload?.has_more??payload?.hasMore??payload?.pagination?.has_more??payload?.pagination?.hasMore??payload?.meta?.has_more;
+   const hasMore=typeof explicitMore==="boolean"?explicitMore:(total!==null?offset+rows.length<total:rows.length===limit);
+   const result=await hxxAdminRequest("POST",{items:rows,offset,has_more:hasMore,total,job_id:jobId});
+   jobId=result.job_id||jobId;
+   fetched+=Number(result.fetched||0);staged+=Number(result.staged||0);duplicates+=Number(result.duplicates||0);rejected+=Number(result.rejected||0);
+   batches++;offset=Number(result.next_offset??(offset+rows.length));
+   syncMessage("Đã quét "+fetched.toLocaleString("vi-VN")+" video · lô "+batches+(total!==null?" / dự kiến "+total.toLocaleString("vi-VN"):"")+".");
+   el("syncFetched").textContent=fetched.toLocaleString("vi-VN");
+   el("syncStaged").textContent=staged.toLocaleString("vi-VN");
+   el("syncDuplicates").textContent=duplicates.toLocaleString("vi-VN");
+   el("syncErrors").textContent=rejected.toLocaleString("vi-VN");
+   if(!hasMore)break;
+  }
+  if(batches>=maxBatches)throw new Error("Đã chạm giới hạn an toàn 500 lô. Có thể chạy lại để tiếp tục từ lần đồng bộ mới.");
+  await loadSyncStatus();
+  syncMessage("Hoàn tất đồng bộ: "+fetched.toLocaleString("vi-VN")+" đã quét, "+staged.toLocaleString("vi-VN")+" mới, "+duplicates.toLocaleString("vi-VN")+" trùng, "+rejected.toLocaleString("vi-VN")+" lỗi. Video vẫn chờ duyệt quyền trước khi công khai.");
+ }catch(error){
+  if(jobId){try{await hxxAdminRequest("POST",{action:"fail",job_id:jobId,error:String(error.message||error).slice(0,1000)})}catch{}}
+  syncMessage("Đồng bộ bị gián đoạn: "+error.message+" Có thể chạy lại sau khi kiểm tra kết nối.");
+  await loadSyncStatus();
+ }finally{
+  syncRunning=false;el("syncRun").disabled=false;el("syncRefresh").disabled=false;
+ }
+}
+
 function setupSearch(){
  const inputs=[...document.querySelectorAll(".hsearch input,.bigsearch input")];
  inputs.forEach(input=>input.addEventListener("input",()=>{
@@ -482,6 +587,9 @@ function setupSearch(){
 }
 el("menu").onclick=()=>document.body.classList.toggle("menu");
 el("openLogin").onclick=()=>openModal("login");el("openReg").onclick=()=>openModal("reg");
+el("openSyncAdmin").onclick=()=>{el("uMenu").hidden=true;location.hash="#admin"};
+el("syncRefresh").onclick=()=>loadSyncStatus();
+el("syncRun").onclick=()=>syncAllTelegramHubVideos();
 el("tLogin").onclick=()=>setAuthMode("login");el("tReg").onclick=()=>setAuthMode("reg");
 el("mclose").onclick=closeModal;modal.addEventListener("mousedown",e=>{if(e.target===modal)closeModal()});
 el("pwt").onclick=()=>{const show=el("pw").type==="password";el("pw").type=show?"text":"password";el("pw2").type=el("pw").type;el("pwt").textContent=show?"Ẩn":"Hiện"};
@@ -516,7 +624,7 @@ function setZoom(on){if(on){if(pl.requestFullscreen&&document.fullscreenEnabled)
 zb.onclick=e=>{e.stopPropagation();setZoom(!isZoom())};pl.addEventListener("dblclick",()=>setZoom(!isZoom()));document.addEventListener("fullscreenchange",upd);
 addEventListener("keydown",e=>{if(detailEl.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="f"||e.key==="F")setZoom(!isZoom());if(e.key==="Escape"&&overlay)overlayOff()});
 addEventListener("hashchange",route);
-db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderUser()});
+db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderUser();if(location.hash==="#admin")route()});
 (async()=>{await refreshSession();await loadCategories();await loadVideos();setupSearch();route()})();
 </script>
 </body>
