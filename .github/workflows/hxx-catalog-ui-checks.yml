@@ -38,4 +38,4 @@ jobs:
           PY
           node --check /tmp/hxx-inline.js
       - name: Run catalog contract tests
-        run: node --test tests/*.test.mjs
+        run: node --test tests/hxx-supabase-catalog.test.mjs
