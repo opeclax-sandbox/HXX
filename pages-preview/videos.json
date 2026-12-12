@@ -1,0 +1,56 @@
+[
+  {
+    "id": "demo-001",
+    "title": "Video demo 01 — dữ liệu minh họa",
+    "description": "Thẻ mẫu để kiểm tra bố cục. Không có tệp video hoặc nguồn phát.",
+    "category": "DEMO",
+    "release_year": "2026",
+    "duration_seconds": 0,
+    "quality": "PREVIEW ONLY"
+  },
+  {
+    "id": "demo-002",
+    "title": "Video demo 02 — dữ liệu minh họa",
+    "description": "Thẻ mẫu để kiểm tra bố cục responsive.",
+    "category": "DEMO",
+    "release_year": "2026",
+    "duration_seconds": 0,
+    "quality": "PREVIEW ONLY"
+  },
+  {
+    "id": "demo-003",
+    "title": "Video demo 03 — dữ liệu minh họa",
+    "description": "Không liên kết tới nguồn nội dung bên ngoài.",
+    "category": "DEMO",
+    "release_year": "2026",
+    "duration_seconds": 0,
+    "quality": "PREVIEW ONLY"
+  },
+  {
+    "id": "demo-004",
+    "title": "Video demo 04 — dữ liệu minh họa",
+    "description": "Chỉ phục vụ kiểm thử giao diện.",
+    "category": "DEMO",
+    "release_year": "2026",
+    "duration_seconds": 0,
+    "quality": "PREVIEW ONLY"
+  },
+  {
+    "id": "demo-005",
+    "title": "Video demo 05 — dữ liệu minh họa",
+    "description": "Không có playback URL.",
+    "category": "DEMO",
+    "release_year": "2026",
+    "duration_seconds": 0,
+    "quality": "PREVIEW ONLY"
+  },
+  {
+    "id": "demo-006",
+    "title": "Video demo 06 — dữ liệu minh họa",
+    "description": "Thay thế bằng metadata đã được cấp quyền khi tích hợp backend.",
+    "category": "DEMO",
+    "release_year": "2026",
+    "duration_seconds": 0,
+    "quality": "PREVIEW ONLY"
+  }
+]

@@ -1,0 +1,40 @@
+name: Deploy HXX static preview to GitHub Pages
+
+on:
+  push:
+    branches: [github-pages-preview]
+    paths:
+      - "pages-preview/**"
+      - ".github/workflows/pages-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure GitHub Pages for workflow deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/pages" --silent || gh api --method POST "repos/${GITHUB_REPOSITORY}/pages" -f build_type=workflow
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Upload static preview
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages-preview
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

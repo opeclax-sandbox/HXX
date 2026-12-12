@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Khung bố cục: cổng video dạng lưới</title>
+<meta name="claude:search" content="Bản dựng lại cấu trúc và bố cục của một trang chủ cổng video: header cố định, thanh bên, ô tìm kiếm lớn, tab lọc, thanh sắp xếp, lưới thẻ video 3:2 và phân trang. Chỉ dùng nội dung giữ chỗ. Giống một mẫu layout streaming.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#000;--panel:#000;--side:#000;--line:#2b2b2b;--text:#fff;--mute:#a3a3a3;--acc:#fff;--accsoft:rgba(255,255,255,.1);--ph:#141414;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:calc(56px + env(safe-area-inset-top,0px))}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* 1. Header cố định, cao 56px: [menu][logo] — [tìm kiếm] — [ngôn ngữ][giao diện][tài khoản] */
+.hdr{position:sticky;top:0;z-index:50;height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.hdr .l,.hdr .r{display:flex;align-items:center;gap:8px}
+.ibtn{height:36px;min-width:36px;padding:0 10px;border:1px solid #fff;border-radius:0;background:transparent}
+.logo{display:inline-flex;align-items:center;gap:8px;line-height:1}
+.logo span{background:#e6e6e6;color:#000;padding:6px 8px 5px;font-size:20px;font-weight:900;letter-spacing:-.04em}
+.logo b{font-size:14px;font-weight:400;letter-spacing:.14em;color:#fff}
+.hsearch{flex:1;max-width:640px;margin:0 16px;display:none}
+.hsearch input{width:100%;height:36px;border:1px solid #fff;border-radius:0;background:var(--bg);color:var(--text);padding:0 14px}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--ph)}
+
+/* 2. Thân trang: [sidebar 220px cố định] + [main] */
+.body{display:flex}
+.side{display:none;position:sticky;top:56px;width:220px;height:calc(100vh - 56px);overflow-y:auto;background:var(--side);border-right:1px solid var(--line);padding:12px 8px;flex:none}
+.side h4{margin:14px 12px 6px;font-size:11px;font-weight:600;color:var(--mute)}
+.side hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.side a{display:flex;gap:12px;align-items:center;padding:8px 12px;border:1px solid #fff;border-radius:0;font-weight:600;font-size:13px;color:var(--text)}
+.side a i{width:18px;height:18px;border-radius:5px;background:currentColor;opacity:.55}
+.side a.on{background:var(--accsoft);color:var(--text)}.side a.on i{background:var(--acc);opacity:1}
+body.menu .side{display:block;position:fixed;z-index:45;top:calc(56px + env(safe-area-inset-top,0px))}
+main{flex:1;min-width:0;padding:8px 8px 24px}
+.wrap{max-width:1900px;margin:0 auto}
+
+/* 3. Hero tìm kiếm: tiêu đề, mô tả, chip từ khóa cuộn ngang, ô tìm kiếm lớn */
+.hero{max-width:896px;margin:0 auto;padding:0;text-align:center}
+.hero h1{margin:0;font-size:clamp(28px,5vw,45px);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.hero p{margin:12px auto 0;max-width:640px;color:var(--mute)}
+.chips{display:flex;gap:10px;justify-content:center;overflow-x:auto;padding:2px 4px 8px;scrollbar-width:none}
+.sort,.sortsel{display:none!important}
+.chips a{flex:none;border:1px solid #fff;background:var(--panel);color:var(--text);border-radius:0;padding:7px 14px;font-size:12px;font-weight:500}
+.chips a.hi{background:var(--accsoft);color:#fff}
+.bigsearch{display:flex;align-items:center;gap:8px;width:100%;max-width:400px;height:36px;margin:6px auto 0;border:0;border-bottom:1px solid var(--bd);background:transparent;transition:border-color .2s}
+.bigsearch:focus-within{border-bottom-color:#fff}
+.bigsearch svg{flex:none;width:16px;height:16px;color:var(--mute)}
+.bigsearch input{flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--text);padding:0;font:inherit;font-size:14px}
+.bigsearch input:focus-visible{outline:none}
+
+
+/* 4. Tab lọc: dính dưới header, cuộn ngang */
+.tabs{position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:20;display:flex;gap:6px;align-items:center;overflow-x:auto;margin:8px -8px 4px;padding:6px 8px;background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:none}
+.pill{flex:none;border:1px solid #fff;background:transparent;border-radius:0;padding:6px 14px;font-size:13px;font-weight:600;color:#fff}
+.pill.on{background:#fff;color:#000}
+.sort{display:none;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.sortsel{display:block;margin:0 0 16px auto;max-width:220px;width:100%;height:40px;border:1px solid #fff;border-radius:0;background:var(--panel);color:var(--text);padding:0 12px;font:inherit}
+
+/* 5. Lưới thẻ: 2 cột (mobile) → 3 → 4; thẻ tỉ lệ 3:2 */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 10px}
+.card{display:block}
+.thumb{position:relative;aspect-ratio:3/2;border-radius:0;overflow:hidden;background:var(--ph);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;color:var(--mute);font-size:12px;letter-spacing:.1em}
+.thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 28%,rgba(0,0,0,.18) 58%,rgba(0,0,0,.7))}
+.badge{position:absolute;z-index:1;left:8px;top:8px;border:1px solid #fff;background:rgba(0,0,0,.6);color:#fff;border-radius:0;padding:1px 8px;font-size:10px;font-weight:500}
+.dur{position:absolute;z-index:1;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;padding:1px 6px;font-size:10px}
+.play{position:absolute;z-index:1;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .2s}
+.play span{width:44px;height:44px;border:1px solid #fff;border-radius:0;background:rgba(0,0,0,.55);display:grid;place-items:center;color:#fff}
+.card:hover .play,.card:focus-visible .play{opacity:1}
+.card:hover .thumb{box-shadow:0 0 0 1px var(--acc)}
+.meta{padding:6px 2px 0}
+.code{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;color:var(--acc)}
+.code::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--acc),transparent);opacity:.35}
+.ttl{margin:3px 0 0;font-size:13px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub{margin-top:2px;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 6. Phân trang dạng viên thuốc */
+.pagi{margin-top:20px;display:flex;justify-content:center}
+.pagi div{display:flex;gap:4px;padding:6px;border:1px solid #fff;border-radius:0;background:var(--panel);overflow-x:auto;max-width:100%}
+.pagi button{min-width:36px;height:36px;border:1px solid #fff;border-radius:0;background:transparent;color:#fff}
+.pagi .on{background:#fff;color:#000;font-weight:700}
+
+@media (min-width:640px){main{padding-inline:12px}.tabs{margin-inline:-12px;padding-inline:12px}}
+@media (min-width:768px){.hsearch{display:block}.sortsel{display:none}.sort{display:flex}main{padding-inline:16px}.tabs{margin-inline:-16px;padding-inline:16px}.grid{grid-template-columns:repeat(3,1fr)}}
+@media (min-width:1024px){.side{display:block}body.menu .side{position:sticky;top:56px}main{padding-inline:20px}.tabs{margin-inline:-20px;padding-inline:20px}.grid{grid-template-columns:repeat(4,1fr);gap:16px 12px}}
+:root{--bd:rgba(255,255,255,.5);--bw:.5px}
+.ibtn,.hsearch input,.side a,.chips a,.bigsearch input,.bigsearch button,.pill,.sortsel,.badge,.play span,.pagi div,.pagi button{border-width:var(--bw);border-color:var(--bd)}
+.pill.on,.pagi .on{background:#d9d9d9}
+.banner{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-height:0;padding:12px clamp(14px,3vw,24px);width:fit-content;max-width:100%;margin:0 auto 6px;border:.5px solid var(--bd);background:radial-gradient(120% 140% at 100% 100%,#7a0010 0%,#2a0007 38%,#000 70%)}
+.banner svg.silk{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.tag18{display:inline-block;padding:1px 6px;border:.5px solid var(--bd);color:#ff4d5e;font-weight:800;font-size:11px;letter-spacing:.06em}
+.banner h2{margin:0;font-size:clamp(16px,2.4vw,20px);line-height:1.2;letter-spacing:-.02em;font-weight:800;color:#fff;max-width:none}
+.banner h2 em{display:inline;margin-left:.3em;font-style:normal;color:#e0101f}
+.banner p{margin:0;max-width:40em;font-size:12px;color:#d6d6dc}
+.bn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.bn-btn{display:inline-flex;align-items:center;height:26px;padding:0 12px;font-size:12px;border:.5px solid var(--bd);border-radius:0;color:#fff;font-weight:600}
+.bn-btn.red{background:#c4000f;border-color:rgba(255,255,255,.7)}
+.bn-btn:hover{background:#d9d9d9;color:#000}
+.bn-note{display:none}
+.banner{display:block;width:100%;max-width:100%;padding:0;margin:0 0 6px;border-radius:0;background:#000;border:.5px solid var(--bd)}
+.banner{margin:0;border-width:0 0 .5px}
+.marq{overflow:hidden;white-space:nowrap}
+.marq-track{display:flex;width:max-content;animation:marq 40s linear infinite}
+.marq:hover .marq-track{animation-play-state:paused}
+.marq-group{display:flex;flex:none}
+.marq-group span{display:inline-flex;align-items:center;padding:9px 0 9px 24px;font-weight:800;font-size:15px;letter-spacing:.04em;color:#fff}
+.marq-group span::after{content:"";width:6px;height:6px;margin-left:24px;background:#e0101f}
+.marq-group b{color:#e0101f;font-weight:800}
+@keyframes marq{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){.marq-track{animation:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+[hidden]{display:none!important}
+.bc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px;padding:8px 12px;border:var(--bw) solid var(--bd);font-size:12px;color:var(--mute)}
+.bc a:hover{color:var(--text)}.bc .cur{color:var(--text);font-weight:600}
+.panel2{border:var(--bw) solid var(--bd);padding:16px;margin-bottom:14px}
+.player{position:relative;aspect-ratio:16/9;background:var(--ph);border:var(--bw) solid var(--bd);display:grid;place-items:center;margin-bottom:14px}
+.player .tx{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mute);letter-spacing:.1em}
+.bigplay{width:84px;height:84px;border:var(--bw) solid var(--bd);background:rgba(0,0,0,.55);color:#fff;font-size:30px;display:grid;place-items:center}
+.bigplay:hover{background:#d9d9d9;color:#000}
+.zoom{position:absolute;right:10px;bottom:10px;height:30px;padding:0 12px;border:var(--bw) solid var(--bd);background:rgba(0,0,0,.6);color:#fff;font-size:12px}
+.zoom:hover{background:#d9d9d9;color:#000}
+.player.max{position:fixed;inset:0;z-index:100;aspect-ratio:auto;margin:0;border:0;background:#000}
+.player:fullscreen{aspect-ratio:auto;width:100%;height:100%;margin:0;border:0;background:#000}
+body.lock{overflow:hidden}
+.h1d{margin:0 0 8px;font-size:clamp(18px,2.6vw,24px);line-height:1.3;letter-spacing:-.01em}
+.h1d .cd{color:var(--mute);font-family:ui-monospace,Menlo,monospace;margin-right:6px}
+.mi{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-bottom:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.abtn{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border:var(--bw) solid var(--bd);background:transparent}
+.abtn:hover{background:#d9d9d9;color:#000}
+.abtn .n{border:var(--bw) solid var(--bd);padding:0 8px;font-size:12px}
+.desc p{margin:0 0 8px;color:var(--text);opacity:.85}
+.panel2 h2{margin:0 0 12px;font-size:15px}
+.ir{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:var(--bw) solid var(--bd)}
+.ir:first-of-type{border-top:0;padding-top:0}
+.ir .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.pills2{display:flex;flex-wrap:wrap;gap:8px}
+.pl{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border:var(--bw) solid var(--bd);font-size:12px}
+.pl:hover{background:var(--hover,#1c1c1c)}
+.pl .a{width:24px;height:24px;border:var(--bw) solid var(--bd);background:var(--ph);display:grid;place-items:center;font-size:10px}
+.relh{margin:22px 0 12px;font-size:17px;display:flex;align-items:center;gap:10px}
+.relh::before{content:"";width:4px;height:20px;background:#e0101f}
+.foot{margin-top:40px;padding:28px 16px;border-top:var(--bw) solid var(--bd);text-align:center}
+.foot .lg{font-weight:800;font-size:20px;letter-spacing:-.03em}.foot .lg b{color:#e0101f}
+.foot p{margin:8px auto;max-width:640px;color:var(--mute)}
+.foot .ln2{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:12px 0;font-size:13px}
+.foot .ln2 a:hover{color:var(--text)}.foot small{color:var(--mute)}
+@media (min-width:880px){.ir{flex-direction:row;gap:16px}.ir .k{width:110px;flex:none;padding-top:4px}}
+
+.gbox{display:flex;gap:6px}
+.ibtn.red{background:#c4000f;border-color:rgba(255,255,255,.7);color:#fff}
+.ibtn.red:hover{background:#d9d9d9;color:#000}
+.ubox{position:relative}
+.umenu{position:absolute;right:0;top:42px;min-width:170px;background:#000;border:var(--bw) solid var(--bd);display:flex;flex-direction:column;z-index:60}
+.umenu button{height:36px;border:0;background:transparent;text-align:left;padding:0 12px;color:#fff}
+.umenu button:hover{background:#d9d9d9;color:#000}
+.abtn.on{background:#d9d9d9;color:#000}
+.modal{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(0,0,0,.78);padding:16px}
+.mbox{position:relative;width:100%;max-width:400px;max-height:100%;overflow:auto;background:#000;border:var(--bw) solid var(--bd);padding:24px}
+.mx{position:absolute;top:8px;right:8px;width:30px;height:30px;border:var(--bw) solid var(--bd);background:transparent;color:#fff}
+.mx:hover{background:#d9d9d9;color:#000}
+.mtabs{display:flex;margin:14px 0 18px;border:var(--bw) solid var(--bd)}
+.mtabs button{flex:1;height:36px;border:0;background:transparent;color:var(--mute);font-weight:600}
+.mtabs .on{background:#d9d9d9;color:#000}
+.mbox h2{margin:0 0 14px;font-size:20px;letter-spacing:-.01em}
+.mbox label{display:block;margin-bottom:12px;font-size:12px;color:var(--mute)}
+.mbox input:not([type=checkbox]){width:100%;height:38px;margin-top:4px;border:var(--bw) solid var(--bd);border-radius:0;background:#050505;color:#fff;padding:0 12px;font:inherit}
+.mbox input:focus-visible{outline:none;border-color:#fff}
+.pw{display:flex;margin-top:4px}
+.pw input{margin-top:0!important;flex:1}
+.pw button{border:var(--bw) solid var(--bd);border-left:0;background:transparent;color:#fff;padding:0 12px}
+.pw button:hover{background:#d9d9d9;color:#000}
+.mbox .chk{display:flex;align-items:center;gap:8px;color:#d6d6dc}
+.mbox .chk input{width:auto;height:auto;margin:0;accent-color:#e0101f}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.mrow .chk{margin:0}
+.linkb{border:0;background:transparent;color:#ff4d5e;font-size:12px;padding:0;text-decoration:underline}
+.submit{width:100%;height:40px;border:var(--bw) solid rgba(255,255,255,.7);border-radius:0;background:#c4000f;color:#fff;font-weight:700}
+.submit:hover{background:#d9d9d9;color:#000}
+.msg{min-height:18px;margin:10px 0 0;font-size:12px;color:#ff6b78}
+.note{margin:6px 0 0;font-size:11px;color:var(--mute)}
+@media (max-width:520px){.ibtn.red{display:none}}
+</style>
+<script>
+  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body>
+<div style="position:sticky;top:0;z-index:9999;background:#8b1d1d;color:#fff;padding:8px 12px;text-align:center;font:600 12px system-ui">GITHUB PAGES PREVIEW — DỮ LIỆU MẪU • KHÔNG PHẢI PRODUCTION • API/đăng nhập/phát video thật không hoạt động tại GitHub Pages</div>
+<section class="banner" aria-label="HXX.COM"><div class="marq"><div class="marq-track"><div class="marq-group"><span><b>HXX</b>.COM</span><span>Đêm nay, đừng ngủ sớm</span><span><b>HXX</b>.COM</span><span>Đêm nay, đừng ngủ sớm</span><span><b>HXX</b>.COM</span><span>Đêm nay, đừng ngủ sớm</span><span><b>HXX</b>.COM</span><span>Đêm nay, đừng ngủ sớm</span><span><b>HXX</b>.COM</span><span>Đêm nay, đừng ngủ sớm</span></div><div class="marq-group" aria-hidden="true"><span><b>HXX</b>.COM</span><span>Đêm nay, đừng ngủ sớm</span><span><b>HXX</b>.COM</span><span>Đêm nay, đừng ngủ sớm</span><span><b>HXX</b>.COM</span><span>Đêm nay, đừng ngủ sớm</span><span><b>HXX</b>.COM</span><span>Đêm nay, đừng ngủ sớm</span><span><b>HXX</b>.COM</span><span>Đêm nay, đừng ngủ sớm</span></div></div></div></section>
+<header class="hdr">
+  <div class="l">
+    <button class="ibtn" id="menu" aria-label="Bật/tắt menu">☰</button>
+    <a class="logo" href="#" aria-label="HXX.COM"><svg viewBox="0 0 330 84" height="30" aria-hidden="true"><text x="4" y="64" font-family="Poppins,'Segoe UI',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-1"><tspan fill="#e0101f">HXX</tspan><tspan fill="#000" stroke="#6b6b72" stroke-width="1.5">.</tspan><tspan fill="#c9c9d0">COM</tspan></text></svg></a>
+  </div>
+  <form class="hsearch" onsubmit="return false"><input placeholder="Tìm tiêu đề, mã, diễn viên…" aria-label="Tìm kiếm"></form>
+  <div class="r">
+    <button class="ibtn" aria-label="Ngôn ngữ">VI ▾</button>
+    <div id="guest" class="gbox"><button class="ibtn" id="openLogin">Đăng nhập</button><button class="ibtn red" id="openReg">Đăng ký</button></div>
+    <div id="userbox" class="ubox" hidden><button class="ibtn" id="uBtn" aria-haspopup="menu" aria-expanded="false">ai ▾</button>
+      <div class="umenu" id="uMenu" role="menu" hidden><button role="menuitem">Hồ sơ</button><button role="menuitem">Video đã lưu</button><button role="menuitem" id="logout">Đăng xuất</button></div></div>
+  </div>
+</header>
+
+<div class="body">
+  <aside class="side" aria-label="Điều hướng">
+    <a class="on" href="#"><i></i>Trang chủ</a>
+    <a href="#"><i></i>Thịnh hành</a>
+    <a href="#"><i></i>Phổ biến</a>
+    <a href="#"><i></i>Đánh dấu</a>
+    <hr>
+    <h4>Khám phá</h4>
+    <a href="#"><i></i>Tất cả danh mục</a>
+    <a href="#"><i></i>Diễn viên</a>
+  </aside>
+
+  <main>
+    <div class="wrap" id="home">
+
+      <section class="hero">
+        <form class="bigsearch" onsubmit="return false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input placeholder="Tìm tiêu đề, mã, diễn viên…" aria-label="Tìm kiếm lớn">
+        </form>
+      </section>
+
+      <nav class="tabs" id="tabs" aria-label="Bộ lọc"></nav>
+
+      <div class="chips">
+        <a class="hi" href="#">Từ khóa 1</a><a href="#">Từ khóa 2</a><a class="hi" href="#">Từ khóa 3</a><a href="#">Từ khóa 4</a><a href="#">Từ khóa 5</a>
+      </div>
+
+      <select class="sortsel" aria-label="Sắp xếp" id="sortsel"></select>
+      <div class="sort" id="sort"></div>
+
+      <section class="grid" id="grid" aria-label="Danh sách video"></section>
+
+      <nav class="pagi" aria-label="Điều hướng trang"><div id="pagi"></div></nav>
+    </div>
+
+    <div class="wrap" id="detail" hidden>
+      <nav class="bc" aria-label="Breadcrumb"><a href="#">Trang chủ</a><span>›</span><a href="#">Danh mục</a><span>›</span><span class="cur">Tiêu đề video giữ chỗ</span></nav>
+      <div class="player" role="group" aria-label="Trình phát video"><video id="videoPlayer" controls playsinline preload="metadata" style="width:100%;height:100%;max-height:75vh;object-fit:contain;background:#000"></video><span class="tx" id="playerStatus">Chọn video để phát</span><button class="zoom" id="zoom" title="Phóng to (phím F hoặc bấm đúp)" aria-label="Phóng to màn hình">⛶ Phóng to</button></div>
+      <header class="panel2">
+        <h1 class="h1d"><span class="cd">MÃ-001</span>Tiêu đề video giữ chỗ, có thể dài hai dòng</h1>
+        <div class="mi"><span>2026</span><span>01:30:00</span><span>HD</span></div>
+        <div class="acts"><button class="abtn">☆ Bình chọn <span class="n">261</span></button><button class="abtn">▢ Lưu</button><button class="abtn">↗ Chia sẻ</button></div>
+      </header>
+      <div class="panel2 desc"><p>Đoạn mô tả giữ chỗ cho video, dòng thứ nhất.</p><p>Dòng thứ hai của phần mô tả.</p><p>Dòng thứ ba của phần mô tả.</p></div>
+      <section class="panel2" aria-labelledby="dh"><h2 id="dh">Thông tin</h2>
+        <div class="ir"><span class="k">Hãng</span><div class="pills2"><a class="pl" href="#">HÃNG</a></div></div>
+        <div class="ir"><span class="k">Diễn viên</span><div class="pills2"><a class="pl" href="#"><span class="a">T</span>Tên người thực hiện</a></div></div>
+        <div class="ir"><span class="k">Thể loại</span><div class="pills2"><a class="pl" href="#">HD</a><a class="pl" href="#">Thể loại A</a><a class="pl" href="#">Thể loại B</a><a class="pl" href="#">Thể loại C</a></div></div>
+        <div class="ir"><span class="k">Ngày</span><span>6 tháng 3, 2026</span></div>
+        <div class="ir"><span class="k">Mã</span><span style="font-family:ui-monospace,Menlo,monospace;color:#e0101f">MÃ-001</span></div>
+      </section>
+      <h2 class="relh">Video liên quan</h2>
+      <div class="grid" id="rel"></div>
+    </div>
+
+    <footer class="foot">
+      <div class="lg"><b>HXX</b>.COM</div>
+      <p>Kho video cập nhật mỗi ngày, phân loại rõ ràng, tìm kiếm nhanh theo mã hoặc tên, xem mượt trên mọi thiết bị.</p>
+      <div class="ln2"><a href="#">Giới thiệu</a><a href="#">Điều khoản sử dụng</a><a href="#">Tuyên bố miễn trừ</a><a href="#">DMCA</a><a href="#">Chính sách quyền riêng tư</a><a href="#">Liên hệ</a></div>
+      <small>© 2026 HXX.COM. Bảo lưu mọi quyền. Nội dung dành cho người từ 18 tuổi trở lên.</small>
+    </footer>
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="mbox">
+    <button class="mx" id="mclose" aria-label="Đóng">✕</button>
+    <div class="mtabs"><button type="button" id="tLogin" class="on">Đăng nhập</button><button type="button" id="tReg">Đăng ký</button></div>
+    <form id="authForm" novalidate>
+      <h2 id="mt">Chào mừng quay lại</h2>
+      <label>Email<input id="em" type="email" required autocomplete="email" placeholder="ban@example.com"></label>
+      <label class="regonly" hidden>Tên hiển thị<input id="dn" type="text" autocomplete="nickname" maxlength="24" disabled></label>
+      <label>Mật khẩu<span class="pw"><input id="pw" type="password" required minlength="6" autocomplete="current-password"><button type="button" id="pwt">Hiện</button></span></label>
+      <label class="regonly" hidden>Nhập lại mật khẩu<input id="pw2" type="password" minlength="6" autocomplete="new-password" disabled></label>
+      <div class="mrow"><label class="chk" id="remember"><input type="checkbox"> Ghi nhớ đăng nhập</label><button type="button" class="linkb">Quên mật khẩu?</button></div>
+      <label class="chk regonly" hidden><input id="age" type="checkbox" disabled> Tôi từ 18 tuổi trở lên và đồng ý điều khoản sử dụng</label>
+      <button class="submit" type="submit" id="sub">Đăng nhập</button>
+      <p class="msg" id="msg" role="status"></p>
+      <p class="note">Tài khoản được xác thực qua Supabase. Xác nhận 18+ tại đây chỉ là tự khai báo, không thay thế dịch vụ xác minh tuổi theo luật.</p>
+    </form>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script>
+const SUPABASE_URL="https://sidvcjgfdnmspvwwalmj.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_DC2DlHqL1IrX53aebN4rAg_sRr_EwIp";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const el=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tabs=["Mới nhất","Thịnh hành","Phổ biến"];
+const sorts=["Ngày phát hành","Cập nhật gần đây"];
+let videos=[],currentUser=null,currentVideo=null,hls=null,authMode="login",lastFocus=null,lastSavedAt=0;
+const homeEl=el("home"),detailEl=el("detail"),modal=el("modal"),form=el("authForm"),msg=el("msg"),player=el("videoPlayer");
+function setMessage(t){msg.textContent=t||""}
+function setAuthMode(m){
+ authMode=m;const reg=m==="reg";
+ el("tLogin").classList.toggle("on",!reg);el("tReg").classList.toggle("on",reg);
+ el("mt").textContent=reg?"Tạo tài khoản mới":"Chào mừng quay lại";
+ el("sub").textContent=reg?"Đăng ký":"Đăng nhập";
+ form.querySelectorAll(".regonly").forEach(x=>{x.hidden=!reg;x.querySelectorAll("input").forEach(i=>i.disabled=!reg)});
+ el("remember").hidden=reg;setMessage("");el("pw").autocomplete=reg?"new-password":"current-password";
+}
+function openModal(m){lastFocus=document.activeElement;setAuthMode(m);modal.hidden=false;document.body.classList.add("lock");el("em").focus()}
+function closeModal(){modal.hidden=true;document.body.classList.remove("lock");form.reset();setMessage("");if(lastFocus?.focus)lastFocus.focus()}
+function renderUser(){
+ el("guest").hidden=!!currentUser;el("userbox").hidden=!currentUser;
+ if(currentUser)el("uBtn").textContent=((currentUser.user_metadata?.display_name)||currentUser.email?.split("@")[0]||"Tài khoản")+" ▾";
+}
+async function refreshSession(){
+ const {data}=await db.auth.getSession();currentUser=data.session?.user||null;renderUser();
+}
+async function loadVideos(){
+ const grid=el("grid");grid.innerHTML='<p class="note">Đang tải danh mục video đã duyệt từ Telegram Hub…</p>';
+ try{
+  const params=new URLSearchParams({limit:"30",offset:"0"});
+  const response=await fetch("./videos.json",{headers:{Accept:"application/json"}});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(body.error||("Telegram Hub trả HTTP "+response.status));
+  const rows=Array.isArray(body)?body:(body.videos||body.items||body.data?.videos||body.data?.items||body.data||[]);
+  if(!Array.isArray(rows))throw new Error("Định dạng danh mục từ Telegram Hub chưa đúng.");
+  videos=rows.map((v,i)=>{
+   const sourceId=String(v.source_id??v.sourceId??v.chat_id??v.channel_id??"");
+   const messageId=String(v.message_id??v.messageId??v.id??"");
+   const playback=String(v.playback_url??v.media_url??v.url??"");
+   const poster=String(v.poster_url??v.thumbnail_url??v.thumbnail??v.poster??"");
+   return {id:(sourceId&&messageId)?sourceId+":"+messageId:String(v.id??i),source_id:sourceId,message_id:messageId,slug:sourceId+"_"+messageId,title:String(v.title??v.name??v.file_name??("Video "+(i+1))),description:String(v.description??""),poster_path:poster,genre:String(v.category??v.genre??"VIDEO"),release_year:v.release_year??"",duration_seconds:Number(v.duration_seconds??v.duration??0)||0,rating:String(v.quality??v.resolution??""),playback_url:playback,video_sources:playback?[{source_type:/\.m3u8(?:$|\?)/i.test(playback)?"hls":"file",source_url:playback}]:[]};
+  }).filter(v=>v.playback_url.startsWith("https://"));
+  renderVideos(videos);
+  const genres=[...new Set(videos.map(v=>v.genre).filter(Boolean))];
+  el("tabs").innerHTML=['Tất cả',...genres].map((g,i)=>'<button class="pill'+(i===0?' on':'')+'" data-genre="'+esc(g)+'">'+esc(g)+'</button>').join("");
+  el("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;el("tabs").querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");const g=b.dataset.genre;renderVideos(g==="Tất cả"?videos:videos.filter(v=>v.genre===g))};
+ }catch(error){grid.innerHTML='<p class="note">Không tải được danh mục: '+esc(error.message)+'</p>'}
+}
+function card(v){
+ const dur=v.duration_seconds?Math.floor(v.duration_seconds/60)+":"+String(v.duration_seconds%60).padStart(2,"0"):"HLS";
+ const img=v.poster_path&&/^https:\/\//i.test(v.poster_path)?'<img src="'+esc(v.poster_path)+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">':"ẢNH ĐANG CẬP NHẬT";
+ return '<a class="card" href="#watch/'+encodeURIComponent(v.slug)+'"><div class="thumb">'+img+'<span class="badge">'+esc(v.rating||"")+'</span><span class="dur">'+esc(dur)+'</span><span class="play"><span>▶</span></span></div><div class="meta"><div class="code">'+esc(v.genre||"VIDEO")+'</div><p class="ttl">'+esc(v.title)+'</p><div class="sub">'+esc(v.release_year||"")+'</div></div></a>';
+}
+function renderVideos(list){el("grid").innerHTML=list.length?list.map(card).join(""):'<p class="note">Chưa có video được xuất bản.</p>'}
+function stopPlayer(){
+ if(hls){hls.destroy();hls=null}
+ player.pause();player.removeAttribute("src");player.load();
+}
+function playSource(source){
+ stopPlayer();el("playerStatus").textContent="Đang nạp nguồn phát…";
+ if(!source||!source.source_url||!/^https:\/\//i.test(source.source_url)){el("playerStatus").textContent="Nguồn video chưa hợp lệ.";return}
+ const url=source.source_url;
+ if(source.source_type==="hls"&&player.canPlayType("application/vnd.apple.mpegurl")){player.src=url}
+ else if(source.source_type==="hls"&&window.Hls&&Hls.isSupported()){
+  hls=new Hls();hls.loadSource(url);hls.attachMedia(player);hls.on(Hls.Events.MANIFEST_PARSED,()=>{el("playerStatus").textContent="Sẵn sàng phát"});hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)el("playerStatus").textContent="Không phát được nguồn HLS: "+esc(data.details||"lỗi nguồn")});
+ }else{player.src=url}
+ player.onerror=()=>{el("playerStatus").textContent="Nguồn video lỗi hoặc không tương thích thiết bị."};
+ player.onloadedmetadata=()=>{el("playerStatus").textContent="Sẵn sàng phát"};
+}
+async function openVideo(slug){
+ const v=videos.find(x=>x.slug===slug);if(!v)return;
+ currentVideo=v;homeEl.hidden=true;detailEl.hidden=false;window.scrollTo(0,0);
+ const title=detailEl.querySelector(".h1d");title.innerHTML='<span class="cd">'+esc(v.slug)+'</span>'+esc(v.title);
+ detailEl.querySelector(".mi").innerHTML='<span>'+esc(v.release_year||"")+'</span><span>'+esc(v.duration_seconds?Math.floor(v.duration_seconds/60)+" phút":"Thời lượng chưa rõ")+'</span><span>'+esc(v.rating||"")+'</span>';
+ detailEl.querySelector(".desc").innerHTML="<p>"+esc(v.description||"Chưa có mô tả.")+"</p>";
+ detailEl.querySelector(".bc .cur").textContent=v.title;
+ detailEl.querySelector(".bc").querySelector("a").onclick=e=>{e.preventDefault();location.hash=""};
+ el("playerStatus").textContent=v.video_sources.length?"Nguồn demo HLS đã sẵn sàng":"Chưa có nguồn phát đã duyệt.";
+ if(currentUser){const saved=Number(localStorage.getItem("hxx_progress_"+currentUser.id+"_"+v.id)||0);if(saved>10)player.addEventListener("loadedmetadata",()=>{if(player.duration>saved)player.currentTime=saved},{once:true});}
+ playSource(v.video_sources[0]);
+ const acts=detailEl.querySelectorAll(".abtn");
+ acts[0].onclick=()=>{acts[0].classList.toggle("on")};
+ acts[1].onclick=()=>toggleFavorite(v,acts[1]);
+ acts[2].onclick=()=>{if(navigator.share)navigator.share({title:v.title,url:location.href}).catch(()=>{});else navigator.clipboard?.writeText(location.href)};
+ const rel=videos.filter(x=>x.id!==v.id).slice(0,8);el("rel").innerHTML=rel.map(card).join("");
+
+}
+async function toggleFavorite(v,b){
+ if(!currentUser){openModal("login");return}
+ const key="hxx_favorites_"+currentUser.id,items=JSON.parse(localStorage.getItem(key)||"[]"),has=items.includes(v.id);
+ const next=has?items.filter(x=>x!==v.id):[...items,v.id];localStorage.setItem(key,JSON.stringify(next));b.classList.toggle("on",!has);
+}
+let saveTimer=null;
+player.addEventListener("timeupdate",()=>{
+ if(!currentUser||!currentVideo||player.paused||player.currentTime<1)return;
+ if(Date.now()-lastSavedAt<10000)return;lastSavedAt=Date.now();
+ localStorage.setItem("hxx_progress_"+currentUser.id+"_"+currentVideo.id,String(Math.floor(player.currentTime)));
+});
+player.addEventListener("ended",()=>{
+ if(currentUser&&currentVideo)localStorage.setItem("hxx_progress_"+currentUser.id+"_"+currentVideo.id,String(Math.floor(player.duration||0)));
+});
+function route(){
+ const match=location.hash.match(/^#watch\/(.+)$/);
+ if(match){openVideo(decodeURIComponent(match[1]));return}
+ stopPlayer();currentVideo=null;homeEl.hidden=false;detailEl.hidden=true;window.scrollTo(0,0);
+}
+function setupSearch(){
+ const inputs=[...document.querySelectorAll(".hsearch input,.bigsearch input")];
+ inputs.forEach(input=>input.addEventListener("input",()=>{
+  const q=input.value.trim().toLocaleLowerCase("vi");
+  inputs.forEach(other=>{if(other!==input)other.value=input.value});
+  renderVideos(videos.filter(v=>(v.title+" "+v.slug+" "+(v.genre||"")).toLocaleLowerCase("vi").includes(q)));
+ }));
+}
+el("menu").onclick=()=>document.body.classList.toggle("menu");
+el("openLogin").onclick=()=>openModal("login");el("openReg").onclick=()=>openModal("reg");
+el("tLogin").onclick=()=>setAuthMode("login");el("tReg").onclick=()=>setAuthMode("reg");
+el("mclose").onclick=closeModal;modal.addEventListener("mousedown",e=>{if(e.target===modal)closeModal()});
+el("pwt").onclick=()=>{const show=el("pw").type==="password";el("pw").type=show?"text":"password";el("pw2").type=el("pw").type;el("pwt").textContent=show?"Ẩn":"Hiện"};
+form.addEventListener("submit",async e=>{
+ e.preventDefault();setMessage("Đang xử lý…");
+ const email=el("em").value.trim(),password=el("pw").value;
+ if(!/^\S+@\S+\.\S+$/.test(email)){setMessage("Email chưa đúng định dạng.");return}
+ if(password.length<8){setMessage("Mật khẩu cần ít nhất 8 ký tự.");return}
+ if(authMode==="reg"){
+  if(password!==el("pw2").value){setMessage("Mật khẩu nhập lại chưa khớp.");return}
+  if(!el("age").checked){setMessage("Bạn cần xác nhận từ 18 tuổi trở lên.");return}
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:(el("dn").value.trim()||email.split("@")[0]).slice(0,24),display_name:(el("dn").value.trim()||email.split("@")[0]).slice(0,24)}}});
+  if(error){setMessage(error.message);return}
+  if(data.session){currentUser=data.user;renderUser();closeModal();await loadVideos()}
+  else setMessage("Đã gửi yêu cầu đăng ký. Hãy kiểm tra email để xác nhận tài khoản.");
+ }else{
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error){setMessage(error.message);return}
+  currentUser=data.user;renderUser();closeModal();await loadVideos();
+ }
+});
+el("uBtn").onclick=e=>{e.stopPropagation();const menu=el("uMenu");menu.hidden=!menu.hidden;el("uBtn").setAttribute("aria-expanded",String(!menu.hidden))};
+document.addEventListener("click",()=>{el("uMenu").hidden=true});
+el("logout").onclick=async()=>{await db.auth.signOut();currentUser=null;renderUser()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)closeModal()});
+const pl=player.closest(".player"),zb=el("zoom");let overlay=false;
+function isZoom(){return overlay||document.fullscreenElement===pl}
+function upd(){zb.textContent=isZoom()?"✕ Thu nhỏ":"⛶ Phóng to"}
+function overlayOn(){pl.classList.add("max");document.body.classList.add("lock");overlay=true;upd()}
+function overlayOff(){pl.classList.remove("max");document.body.classList.remove("lock");overlay=false;upd()}
+function setZoom(on){if(on){if(pl.requestFullscreen&&document.fullscreenEnabled){try{pl.requestFullscreen().catch(overlayOn)}catch(e){overlayOn()}}else overlayOn()}else{if(document.fullscreenElement)document.exitFullscreen();overlayOff()}}
+zb.onclick=e=>{e.stopPropagation();setZoom(!isZoom())};pl.addEventListener("dblclick",()=>setZoom(!isZoom()));document.addEventListener("fullscreenchange",upd);
+addEventListener("keydown",e=>{if(detailEl.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="f"||e.key==="F")setZoom(!isZoom());if(e.key==="Escape"&&overlay)overlayOff()});
+addEventListener("hashchange",route);
+db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderUser()});
+(async()=>{await refreshSession();await loadVideos();setupSearch();route()})();
+</script>
+</body>
+</html>
