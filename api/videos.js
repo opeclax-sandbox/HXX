@@ -10,13 +10,19 @@ export default async function handler(req,res){
  try{
   const upstream=await fetch(url.toString(),{method:"GET",headers:{"X-API-Key":key,"Accept":"application/json"},signal:AbortSignal.timeout(15000)});
   const text=await upstream.text();let body;try{body=JSON.parse(text)}catch{body={error:"Telegram Hub returned non-JSON response"}}
+  const stripStreams=value=>{
+   if(Array.isArray(value))return value.map(stripStreams);
+   if(!value||typeof value!=="object")return value;
+   const clean={};
+   for(const [field,item] of Object.entries(value)){
+    if(["playback_url","media_url","stream_url","file_url","url","source_url","video_sources","streams"].includes(field))continue;
+    clean[field]=stripStreams(item);
+   }
+   return clean;
+  };
   const sanitizeVideo=v=>{
    if(!v||typeof v!=="object"||Array.isArray(v))return v;
-   const approved=v.rights_status==="approved_stream"&&v.playback_approved===true;
-   if(approved)return v;
-   const clean={...v};
-   for(const field of ["playback_url","media_url","stream_url","file_url","url","source_url"])delete clean[field];
-   return clean;
+   return v.rights_status==="approved_stream"&&v.playback_approved===true?v:stripStreams(v);
   };
   const sanitizeList=list=>Array.isArray(list)?list.map(sanitizeVideo):list;
   if(Array.isArray(body))body=sanitizeList(body);
