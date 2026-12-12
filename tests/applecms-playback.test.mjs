@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parsePlayUrls, isHlsUrl } from "../lib/applecms-playback.js";
 
-test("parses multiple lines and episodes using the last dollar separator", () => {
+test("parses multiple lines and preserves dollar signs inside playback URLs", () => {
   const raw = "第1集$https://cdn.example/a$token.m3u8#第2集$https://cdn.example/b.m3u8$$$HD$https://backup.example/c.m3u8";
   const lines = parsePlayUrls(raw, "主线$$$备用线");
   assert.equal(lines.length, 2);
