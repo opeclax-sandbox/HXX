@@ -30,7 +30,7 @@ test("categories retain leaf categories and remove parent groups", async () => {
     { type_id: 30, type_pid: 0, type_name: "Standalone" }
   ]});
   const result = await appleCmsCategories(env, "souavzy");
-  assert.deepEqual(result.categories.map(x => x.id), [20]);
+  assert.deepEqual(result.categories.map(x => x.id), [20, 30]);
 });
 test("list preserves provider pagecount and source limit and maps fallback blurb", async () => {
   globalThis.fetch = async () => response({ code: 1, page: 2, pagecount: 8, total: 75, limit: 10, list: [video] });
