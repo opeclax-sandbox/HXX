@@ -195,6 +195,8 @@ body.lock{overflow:hidden}
 .empty h2{margin:4px 0 0;font-size:17px}
 .empty p{margin:0;max-width:420px;color:var(--mute);line-height:1.5;text-wrap:pretty}
 .empty .abtn{margin-top:6px}
+
+.sync-admin{padding-top:18px}.sync-note{color:var(--mute);max-width:850px}.sync-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.sync-message{min-height:24px;color:var(--mute)}.sync-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.sync-stats>div{border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}.sync-stats span{font-size:12px;color:var(--mute)}.sync-stats strong{font-size:22px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}@media(min-width:700px){.sync-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}.sync-admin .abtn:disabled{opacity:.5;cursor:wait}
 </style>
 <script>
   window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
@@ -208,12 +210,12 @@ body.lock{overflow:hidden}
     <button class="ibtn" id="menu" aria-label="Bật/tắt menu">☰</button>
     <a class="logo" href="#" aria-label="HXX.COM"><svg viewBox="0 0 330 84" height="30" aria-hidden="true"><text x="4" y="64" font-family="Poppins,'Segoe UI',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-1"><tspan fill="#e0101f">HXX</tspan><tspan fill="#000" stroke="#6b6b72" stroke-width="1.5">.</tspan><tspan fill="#c9c9d0">COM</tspan></text></svg></a>
   </div>
-  <form class="hsearch" onsubmit="return false"><input placeholder="Tìm tiêu đề, mã, diễn viên…" aria-label="Tìm kiếm"></form>
+  <form class="hsearch" onsubmit="return false"><input placeholder="Tìm tiêu đề, mã video, mô tả, thể loại…" aria-label="Tìm kiếm"></form>
   <div class="r">
     <button class="ibtn" aria-label="Ngôn ngữ">VI ▾</button>
     <div id="guest" class="gbox"><button class="ibtn" id="openLogin">Đăng nhập</button><button class="ibtn red" id="openReg">Đăng ký</button></div>
     <div id="userbox" class="ubox" hidden><button class="ibtn" id="uBtn" aria-haspopup="menu" aria-expanded="false">ai ▾</button>
-      <div class="umenu" id="uMenu" role="menu" hidden><button role="menuitem">Hồ sơ</button><button role="menuitem">Video đã lưu</button><button role="menuitem" id="logout">Đăng xuất</button></div></div>
+      <div class="umenu" id="uMenu" role="menu" hidden><button role="menuitem">Hồ sơ</button><button role="menuitem">Video đã lưu</button><button role="menuitem" id="openSyncAdmin" hidden>Đồng bộ Telegram Hub</button><button role="menuitem" id="logout">Đăng xuất</button></div></div>
   </div>
 </header>
 
@@ -235,7 +237,7 @@ body.lock{overflow:hidden}
       <section class="hero">
         <form class="bigsearch" onsubmit="return false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input placeholder="Tìm tiêu đề, mã, diễn viên…" aria-label="Tìm kiếm lớn">
+          <input placeholder="Tìm tiêu đề, mã video, mô tả, thể loại…" aria-label="Tìm kiếm lớn">
         </form>
       </section>
 
@@ -275,6 +277,27 @@ body.lock{overflow:hidden}
       <div class="grid" id="rel"></div>
     </div>
 
+    <section class="wrap sync-admin" id="syncAdmin" hidden aria-labelledby="syncTitle">
+      <div class="panel2">
+        <h1 class="h1d" id="syncTitle">Đồng bộ Telegram Hub</h1>
+        <p class="sync-note">Nhập toàn bộ metadata theo từng lô. Video mới được lưu ở trạng thái chờ duyệt; không tự động công khai hoặc bật phát khi chưa xác minh quyền.</p>
+        <div class="sync-actions">
+          <button class="abtn" id="syncRun" type="button">↻ Đồng bộ toàn bộ video</button>
+          <button class="abtn" id="syncRefresh" type="button">Làm mới thống kê</button>
+        </div>
+        <p class="sync-message" id="syncMessage" role="status">Sẵn sàng.</p>
+        <div class="sync-stats">
+          <div><span>Tổng trong kho</span><strong id="syncCatalog">—</strong></div>
+          <div><span>Đã lấy</span><strong id="syncFetched">—</strong></div>
+          <div><span>Đã nhập mới</span><strong id="syncStaged">—</strong></div>
+          <div><span>Trùng</span><strong id="syncDuplicates">—</strong></div>
+          <div><span>Lỗi / bị loại</span><strong id="syncErrors">—</strong></div>
+          <div><span>Còn lại</span><strong id="syncRemaining">—</strong></div>
+          <div><span>Chờ duyệt quyền</span><strong id="syncPending">—</strong></div>
+          <div><span>Trạng thái job</span><strong id="syncStatus">—</strong></div>
+        </div>
+      </div>
+    </section>
     <footer class="foot">
       <div class="lg"><b>HXX</b>.COM</div>
       <p>Kho video cập nhật mỗi ngày, phân loại rõ ràng, tìm kiếm nhanh theo mã hoặc tên, xem mượt trên mọi thiết bị.</p>
@@ -325,53 +348,83 @@ function setAuthMode(m){
 }
 function openModal(m){lastFocus=document.activeElement;setAuthMode(m);modal.hidden=false;document.body.classList.add("lock");el("em").focus()}
 function closeModal(){modal.hidden=true;document.body.classList.remove("lock");form.reset();setMessage("");if(lastFocus?.focus)lastFocus.focus()}
+function isAdminUser(){return currentUser?.app_metadata?.role==="admin"||(Array.isArray(currentUser?.app_metadata?.roles)&&currentUser.app_metadata.roles.includes("admin"));}
 function renderUser(){
  el("guest").hidden=!!currentUser;el("userbox").hidden=!currentUser;
+ el("openSyncAdmin").hidden=!isAdminUser();
  if(currentUser)el("uBtn").textContent=((currentUser.user_metadata?.display_name)||currentUser.email?.split("@")[0]||"Tài khoản")+" ▾";
 }
 async function refreshSession(){
  const {data}=await db.auth.getSession();currentUser=data.session?.user||null;renderUser();
 }
-async function loadVideos({offset=0,append=false}={}){
- if(loadingVideos)return;
- loadingVideos=true;
- const grid=el("grid");
- if(!append)grid.innerHTML='<p class="note">Đang tải danh mục video…</p>';
- el("pagi").innerHTML='<span class="note">Đang tải trang…</span>';
+async function loadCategories(){
+ const {data,error}=await db.rpc("hxx_catalog_categories");
+ if(error)throw error;
+ const categories=[...new Set((data||[]).map(row=>String(row.category||"").trim()).filter(Boolean))];
+ el("tabs").innerHTML=["Tất cả",...categories].map((g,i)=>'<button class="pill'+(i===0?' on':'')+'" data-genre="'+esc(g)+'">'+esc(g)+'</button>').join("");
+ el("tabs").onclick=e=>{
+  const b=e.target.closest("button[data-genre]");if(!b)return;
+  catalogCategory=b.dataset.genre==="Tất cả"?"":b.dataset.genre;
+  catalogPage=0;
+  el("tabs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+  loadVideos();
+ };
+ catalogCategoriesLoaded=true;
+}
+async function loadVideos(){
+ const grid=el("grid");grid.innerHTML='<p class="note">Đang tải danh mục đã duyệt từ Supabase…</p>';
  try{
-  const params=new URLSearchParams({limit:String(videoPageSize),offset:String(offset)});
-  const response=await fetch("/api/videos?"+params.toString(),{headers:{Accept:"application/json"}});
-  const body=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(body.error||("Telegram Hub trả HTTP "+response.status));
-  const rows=Array.isArray(body)?body:(body.videos||body.items||body.data?.videos||body.data?.items||body.data||[]);
-  if(!Array.isArray(rows))throw new Error("Định dạng danh mục từ Telegram Hub chưa đúng.");
-  const mapped=rows.map((v,i)=>{
-   const sourceId=String(v.source_id??v.sourceId??v.chat_id??v.channel_id??"");
-   const messageId=String(v.message_id??v.messageId??v.id??"");
-   const rawPlayback=String(v.playback_url??v.media_url??v.url??"");
-   const streamApproved=v.rights_status==="approved_stream"&&v.playback_approved===true;
-   const playback=streamApproved&&/^https:\/\//i.test(rawPlayback)?rawPlayback:"";
-   const poster=String(v.poster_url??v.thumbnail_url??v.thumbnail??v.poster??"");
-   return {id:(sourceId&&messageId)?sourceId+":"+messageId:String(v.id??(offset+i)),source_id:sourceId,message_id:messageId,slug:sourceId+"_"+messageId,title:String(v.title??v.name??v.file_name??("Video "+(offset+i+1))),description:String(v.description??""),poster_path:poster,genre:String(v.category??v.genre??"VIDEO"),release_year:v.release_year??"",duration_seconds:Number(v.duration_seconds??v.duration??0)||0,view_count:Number(v.view_count??v.views??v.play_count??v.viewCount??0)||0,published_at:String(v.published_at??v.created_at??v.release_date??v.uploaded_at??""),rating:String(v.quality??v.resolution??""),playback_url:playback,has_playback:!!playback,rights_status:String(v.rights_status??"pending_review"),video_sources:playback?[{source_type:/\.m3u8(?:$|\?)/i.test(playback)?"hls":"file",source_url:playback}]:[]};
+  if(!catalogCategoriesLoaded)await loadCategories();
+  const {data,error}=await db.rpc("hxx_search_catalog",{
+   p_query:catalogQuery,
+   p_category:catalogCategory,
+   p_limit:CATALOG_PAGE_SIZE,
+   p_offset:catalogPage*CATALOG_PAGE_SIZE
   });
-  if(append){
-   const seen=new Set(videos.map(v=>v.id));
-   videos=videos.concat(mapped.filter(v=>!seen.has(v.id)));
-  }else{videos=mapped;pageOffset=offset}
-  loadedThrough=offset+rows.length;
-  hasMoreVideos=typeof body.has_more==="boolean"?body.has_more:(typeof body.pagination?.has_more==="boolean"?body.pagination.has_more:rows.length===videoPageSize);
+  if(error)throw error;
+  const rows=Array.isArray(data)?data:[];
+  catalogTotal=Number(rows[0]?.total_count||0);
+  videos=rows.map((v,i)=>{
+   const playback=String(v.playback_url||"");
+   return {
+    id:String(v.id),
+    slug:"catalog-"+String(v.id),
+    title:String(v.title||("Video "+(i+1))),
+    description:String(v.description||""),
+    poster_path:String(v.poster_url||""),
+    genre:String(v.category||"Khác"),
+    release_year:v.release_year??"",
+    duration_seconds:Number(v.duration_seconds||0)||0,
+    rating:"",
+    playback_url:playback,
+    rights_status:String(v.rights_status||""),
+    video_sources:playback.startsWith("https://")?[{source_type:/\.m3u8(?:$|[?#])/i.test(playback)?"hls":"mp4",source_url:playback}]:[]
+   };
+  });
   renderVideos(videos);
-  const genres=[...new Set(videos.map(v=>v.genre).filter(Boolean))];
-  el("tabs").innerHTML=['Tất cả',...genres].map((g,i)=>'<button class="pill'+(i===0?' on':'')+'" data-genre="'+esc(g)+'">'+esc(g)+'</button>').join("");
-  el("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;el("tabs").querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");const g=b.dataset.genre;g==="Tất cả"?renderVideos(videos):renderVideos(videos.filter(v=>v.genre===g),true)};
-  document.querySelector(".chips").onclick=e=>{
-   const button=e.target.closest("button[data-sort]");if(!button)return;
-   activeSort=button.dataset.sort;
-   e.currentTarget.querySelectorAll("button[data-sort]").forEach(x=>x.setAttribute("aria-pressed",String(x===button)));
-   renderVideos(videos);
-  };
- }catch(error){el("pagi").innerHTML="";grid.innerHTML=emptyState("Không tải được video","Lỗi: "+error.message,true)}
- finally{loadingVideos=false;renderPagination()}
+  renderPagination();
+ }catch(error){
+  catalogTotal=0;videos=[];renderPagination();
+  grid.innerHTML=emptyState("Không tải được danh mục","Lỗi: "+error.message,true);
+ }
+}
+function renderPagination(){
+ const root=el("pagi"),nav=root.parentElement,totalPages=Math.ceil(catalogTotal/CATALOG_PAGE_SIZE);
+ nav.hidden=totalPages<=1;
+ if(totalPages<=1){root.innerHTML="";return}
+ const first=Math.max(0,Math.min(catalogPage-2,totalPages-5));
+ const last=Math.min(totalPages,first+5);
+ const buttons=[];
+ if(catalogPage>0)buttons.push('<button type="button" data-page="'+(catalogPage-1)+'" aria-label="Trang trước">‹</button>');
+ for(let page=first;page<last;page++)buttons.push('<button type="button" data-page="'+page+'" class="'+(page===catalogPage?'on':'')+'" aria-current="'+(page===catalogPage?'page':'false')+'">'+(page+1)+'</button>');
+ if(catalogPage+1<totalPages)buttons.push('<button type="button" data-page="'+(catalogPage+1)+'" aria-label="Trang sau">›</button>');
+ root.innerHTML=buttons.join("");
+ root.onclick=e=>{
+  const button=e.target.closest("button[data-page]");if(!button)return;
+  catalogPage=Number(button.dataset.page)||0;
+  loadVideos();
+  window.scrollTo({top:0,behavior:"smooth"});
+ };
 }
 function renderPagination(){
  const nav=el("pagi");if(!videos.length){nav.innerHTML="";return}
@@ -396,6 +449,14 @@ function renderVideos(list,filtered){
  el("grid").innerHTML=ordered.length?ordered.map(card).join(""):(filtered
   ?emptyState("Không có video trong mục này","Hãy chọn mục khác hoặc quay lại tab Tất cả.")
   :emptyState("Chưa có video nào","Video mới sẽ xuất hiện tại đây ngay khi được duyệt và xuất bản. Vui lòng quay lại sau.",true));
+function renderVideos(list){
+ el("grid").innerHTML=list.length?list.map(card).join(""):emptyState(
+  "Chưa có video được duyệt",
+  catalogQuery||catalogCategory
+   ?"Không tìm thấy video phù hợp với bộ lọc hiện tại."
+   :"Danh mục đang chờ quản trị viên duyệt quyền sử dụng và xuất bản. Video mới chưa được tự động công khai.",
+  true
+ );
 }
 function stopPlayer(){
  if(hls){hls.destroy();hls=null}
@@ -447,20 +508,104 @@ player.addEventListener("ended",()=>{
  if(currentUser&&currentVideo)localStorage.setItem("hxx_progress_"+currentUser.id+"_"+currentVideo.id,String(Math.floor(player.duration||0)));
 });
 function route(){
+ const admin=location.hash==="#admin";
+ if(admin&&isAdminUser()){stopPlayer();currentVideo=null;homeEl.hidden=true;detailEl.hidden=true;el("syncAdmin").hidden=false;window.scrollTo(0,0);loadSyncStatus();return}
+ el("syncAdmin").hidden=true;
  const match=location.hash.match(/^#watch\/(.+)$/);
  if(match){openVideo(decodeURIComponent(match[1]));return}
  stopPlayer();currentVideo=null;homeEl.hidden=false;detailEl.hidden=true;window.scrollTo(0,0);
 }
+
+function syncMessage(value){el("syncMessage").textContent=value||""}
+async function hxxAdminRequest(method,body){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data.session?.access_token)throw new Error("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.");
+ if(!isAdminUser())throw new Error("Tài khoản không có quyền quản trị.");
+ const response=await fetch(SUPABASE_URL+"/functions/v1/hxx-admin-sync",{method,headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+data.session.access_token,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+ const result=await response.json().catch(()=>({error:"Phản hồi quản trị không hợp lệ."}));
+ if(!response.ok)throw new Error(result.error||("HTTP "+response.status));
+ if(result.error)throw new Error(result.error);
+ return result;
+}
+function hubRows(payload){
+ const candidates=[payload?.videos,payload?.items,payload?.list,payload?.results,payload?.data?.videos,payload?.data?.items,payload?.data?.list,payload?.data?.results,payload?.data];
+ return candidates.find(Array.isArray)||(Array.isArray(payload)?payload:null);
+}
+function hubTotal(payload){
+ const values=[payload?.total,payload?.total_count,payload?.totalCount,payload?.pagination?.total,payload?.pagination?.total_count,payload?.meta?.total,payload?.data?.total,payload?.data?.pagination?.total];
+ for(const value of values){const n=Number(value);if(value!==null&&value!==undefined&&Number.isFinite(n)&&n>=0)return n}
+ return null;
+}
+async function loadSyncStatus(){
+ if(!isAdminUser())return;
+ try{
+  const data=await hxxAdminRequest("GET"),totals=data.totals||{};
+  el("syncCatalog").textContent=Number(data.catalog_count??0).toLocaleString("vi-VN");
+  el("syncFetched").textContent=Number(totals.fetched??0).toLocaleString("vi-VN");
+  el("syncStaged").textContent=Number(totals.staged??0).toLocaleString("vi-VN");
+  el("syncDuplicates").textContent=Number(totals.duplicates??0).toLocaleString("vi-VN");
+  el("syncErrors").textContent=Number(totals.errors??0).toLocaleString("vi-VN");
+  el("syncRemaining").textContent=data.remaining===null||data.remaining===undefined?"Chưa xác định":Number(data.remaining).toLocaleString("vi-VN");
+  el("syncPending").textContent=Number(data.pending_review??0).toLocaleString("vi-VN");
+  const latest=(data.jobs||[]).find(job=>job.source_id==="telegram-hub");
+  el("syncStatus").textContent=latest?.status||"Chưa chạy";
+ }catch(error){syncMessage("Không tải được trạng thái: "+error.message)}
+}
+async function syncAllTelegramHubVideos(){
+ if(!isAdminUser()||syncRunning)return;
+ syncRunning=true;el("syncRun").disabled=true;el("syncRefresh").disabled=true;
+ let offset=0,jobId=null,batches=0,total=null,fetched=0,staged=0,duplicates=0,rejected=0;
+ const limit=100,maxBatches=500;
+ try{
+  syncMessage("Đang kết nối Telegram Hub…");
+  while(batches<maxBatches){
+   const url="/api/videos?"+new URLSearchParams({limit:String(limit),offset:String(offset)});
+   const response=await fetch(url,{headers:{Accept:"application/json"},cache:"no-store"});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(payload.error||("Telegram Hub trả HTTP "+response.status));
+   const rows=hubRows(payload);
+   if(!Array.isArray(rows))throw new Error("Telegram Hub trả về định dạng danh sách không hợp lệ.");
+   const reportedTotal=hubTotal(payload);if(reportedTotal!==null)total=reportedTotal;
+   if(!rows.length){if(jobId)await hxxAdminRequest("POST",{action:"complete",job_id:jobId});break}
+   const explicitMore=payload?.has_more??payload?.hasMore??payload?.pagination?.has_more??payload?.pagination?.hasMore??payload?.meta?.has_more;
+   const hasMore=typeof explicitMore==="boolean"?explicitMore:(total!==null?offset+rows.length<total:rows.length===limit);
+   const result=await hxxAdminRequest("POST",{items:rows,offset,has_more:hasMore,total,job_id:jobId});
+   jobId=result.job_id||jobId;
+   fetched+=Number(result.fetched||0);staged+=Number(result.staged||0);duplicates+=Number(result.duplicates||0);rejected+=Number(result.rejected||0);
+   batches++;offset=Number(result.next_offset??(offset+rows.length));
+   syncMessage("Đã quét "+fetched.toLocaleString("vi-VN")+" video · lô "+batches+(total!==null?" / dự kiến "+total.toLocaleString("vi-VN"):"")+".");
+   el("syncFetched").textContent=fetched.toLocaleString("vi-VN");
+   el("syncStaged").textContent=staged.toLocaleString("vi-VN");
+   el("syncDuplicates").textContent=duplicates.toLocaleString("vi-VN");
+   el("syncErrors").textContent=rejected.toLocaleString("vi-VN");
+   if(!hasMore)break;
+  }
+  if(batches>=maxBatches)throw new Error("Đã chạm giới hạn an toàn 500 lô. Có thể chạy lại để tiếp tục từ lần đồng bộ mới.");
+  await loadSyncStatus();
+  syncMessage("Hoàn tất đồng bộ: "+fetched.toLocaleString("vi-VN")+" đã quét, "+staged.toLocaleString("vi-VN")+" mới, "+duplicates.toLocaleString("vi-VN")+" trùng, "+rejected.toLocaleString("vi-VN")+" lỗi. Video vẫn chờ duyệt quyền trước khi công khai.");
+ }catch(error){
+  if(jobId){try{await hxxAdminRequest("POST",{action:"fail",job_id:jobId,error:String(error.message||error).slice(0,1000)})}catch{}}
+  syncMessage("Đồng bộ bị gián đoạn: "+error.message+" Có thể chạy lại sau khi kiểm tra kết nối.");
+  await loadSyncStatus();
+ }finally{
+  syncRunning=false;el("syncRun").disabled=false;el("syncRefresh").disabled=false;
+ }
+}
+
 function setupSearch(){
  const inputs=[...document.querySelectorAll(".hsearch input,.bigsearch input")];
  inputs.forEach(input=>input.addEventListener("input",()=>{
-  const q=input.value.trim().toLocaleLowerCase("vi");
   inputs.forEach(other=>{if(other!==input)other.value=input.value});
-  renderVideos(videos.filter(v=>(v.title+" "+v.slug+" "+(v.genre||"")).toLocaleLowerCase("vi").includes(q)));
+  catalogQuery=input.value.trim();
+  window.clearTimeout(searchTimer);
+  searchTimer=window.setTimeout(()=>{catalogPage=0;loadVideos()},280);
  }));
 }
 el("menu").onclick=()=>document.body.classList.toggle("menu");
 el("openLogin").onclick=()=>openModal("login");el("openReg").onclick=()=>openModal("reg");
+el("openSyncAdmin").onclick=()=>{el("uMenu").hidden=true;location.hash="#admin"};
+el("syncRefresh").onclick=()=>loadSyncStatus();
+el("syncRun").onclick=()=>syncAllTelegramHubVideos();
 el("tLogin").onclick=()=>setAuthMode("login");el("tReg").onclick=()=>setAuthMode("reg");
 el("mclose").onclick=closeModal;modal.addEventListener("mousedown",e=>{if(e.target===modal)closeModal()});
 el("pwt").onclick=()=>{const show=el("pw").type==="password";el("pw").type=show?"text":"password";el("pw2").type=el("pw").type;el("pwt").textContent=show?"Ẩn":"Hiện"};
@@ -495,8 +640,8 @@ function setZoom(on){if(on){if(pl.requestFullscreen&&document.fullscreenEnabled)
 zb.onclick=e=>{e.stopPropagation();setZoom(!isZoom())};pl.addEventListener("dblclick",()=>setZoom(!isZoom()));document.addEventListener("fullscreenchange",upd);
 addEventListener("keydown",e=>{if(detailEl.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="f"||e.key==="F")setZoom(!isZoom());if(e.key==="Escape"&&overlay)overlayOff()});
 addEventListener("hashchange",route);
-db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderUser()});
-(async()=>{await refreshSession();await loadVideos();setupSearch();route()})();
+db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderUser();if(location.hash==="#admin")route()});
+(async()=>{await refreshSession();await loadCategories();await loadVideos();setupSearch();route()})();
 </script>
 </body>
 </html>

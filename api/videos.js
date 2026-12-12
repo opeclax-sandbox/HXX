@@ -2,7 +2,7 @@ export default async function handler(req,res){
  if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({error:"Method not allowed"});}
  const key=process.env.TELEGRAM_HUB_API_KEY;
  if(!key)return res.status(503).json({error:"Thiếu cấu hình TELEGRAM_HUB_API_KEY trên Vercel."});
- const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit||"30",10)||30));
+ const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit||"100",10)||100));
  const offset=Math.max(0,Number.parseInt(req.query.offset||"0",10)||0);
  const q=typeof req.query.q==="string"?req.query.q.slice(0,200):"";
  const url=new URL("https://hub.ocodejs.studio/external/v1/videos");
