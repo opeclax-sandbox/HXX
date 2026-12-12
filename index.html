@@ -50,8 +50,7 @@ main{flex:1;min-width:0;padding:8px 8px 24px}
 .hero p{margin:12px auto 0;max-width:640px;color:var(--mute)}
 .chips{display:flex;gap:10px;justify-content:center;overflow-x:auto;padding:2px 4px 8px;scrollbar-width:none}
 .sort,.sortsel{display:none!important}
-.chips a{flex:none;border:1px solid #fff;background:var(--panel);color:var(--text);border-radius:0;padding:7px 14px;font-size:12px;font-weight:500}
-.chips a.hi{background:var(--accsoft);color:#fff}
+.chips button{flex:none;border:1px solid #fff;background:var(--panel);color:var(--text);border-radius:0;padding:7px 14px;font-size:12px;font-weight:500}
 .bigsearch{display:flex;align-items:center;gap:8px;width:100%;max-width:400px;height:36px;margin:6px auto 0;border:0;border-bottom:1px solid var(--bd);background:transparent;transition:border-color .2s}
 .bigsearch:focus-within{border-bottom-color:#fff}
 .bigsearch svg{flex:none;width:16px;height:16px;color:var(--mute)}
@@ -94,7 +93,7 @@ main{flex:1;min-width:0;padding:8px 8px 24px}
 @media (min-width:768px){.hsearch{display:block}.sortsel{display:none}.sort{display:flex}main{padding-inline:16px}.tabs{margin-inline:-16px;padding-inline:16px}.grid{grid-template-columns:repeat(3,1fr)}}
 @media (min-width:1024px){.side{display:block}body.menu .side{position:sticky;top:56px}main{padding-inline:20px}.tabs{margin-inline:-20px;padding-inline:20px}.grid{grid-template-columns:repeat(4,1fr);gap:16px 12px}}
 :root{--bd:rgba(255,255,255,.5);--bw:.5px}
-.ibtn,.hsearch input,.side a,.chips a,.bigsearch input,.bigsearch button,.pill,.sortsel,.badge,.play span,.pagi div,.pagi button{border-width:var(--bw);border-color:var(--bd)}
+.ibtn,.hsearch input,.side a,.chips button,.bigsearch input,.bigsearch button,.pill,.sortsel,.badge,.play span,.pagi div,.pagi button{border-width:var(--bw);border-color:var(--bd)}
 .pill.on,.pagi .on{background:#d9d9d9}
 .banner{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-height:0;padding:12px clamp(14px,3vw,24px);width:fit-content;max-width:100%;margin:0 auto 6px;border:.5px solid var(--bd);background:radial-gradient(120% 140% at 100% 100%,#7a0010 0%,#2a0007 38%,#000 70%)}
 .banner svg.silk{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
@@ -191,7 +190,7 @@ body.lock{overflow:hidden}
 .msg{min-height:18px;margin:10px 0 0;font-size:12px;color:#ff6b78}
 .note{margin:6px 0 0;font-size:11px;color:var(--mute)}
 @media (max-width:520px){.ibtn.red{display:none}}
-.chips a{cursor:pointer}.chips a.active{background:#fff;color:#000}.meta .sub{display:flex;gap:10px;flex-wrap:wrap}.meta .sub span{white-space:nowrap}.empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 16px;border:var(--bw) dashed var(--bd);text-align:center}
+.chips button[aria-pressed="true"]{background:#fff;color:#000}.meta .sub{display:flex;gap:10px;flex-wrap:wrap}.meta .sub span{white-space:nowrap}.empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 16px;border:var(--bw) dashed var(--bd);text-align:center}
 .empty-ic{width:56px;height:56px;display:grid;place-items:center;border:var(--bw) solid var(--bd);color:#e0101f;font-size:20px}
 .empty h2{margin:4px 0 0;font-size:17px}
 .empty p{margin:0;max-width:420px;color:var(--mute);line-height:1.5;text-wrap:pretty}
@@ -243,7 +242,9 @@ body.lock{overflow:hidden}
       <nav class="tabs" id="tabs" aria-label="Bộ lọc"></nav>
 
       <div class="chips">
-        <a class="hi" href="#" data-sort="newest">Mới nhất</a><a href="#" data-sort="popular">Thịnh hành</a><a class="hi" href="#" data-sort="most-viewed">Phổ biến</a>
+        <button type="button" data-sort="newest" aria-pressed="true">Mới nhất</button>
+        <button type="button" data-sort="popular" aria-pressed="false">Thịnh hành</button>
+        <button type="button" data-sort="most-viewed" aria-pressed="false">Phổ biến</button>
       </div>
 
       <select class="sortsel" aria-label="Sắp xếp" id="sortsel"></select>
@@ -351,7 +352,12 @@ async function loadVideos(){
   const genres=[...new Set(videos.map(v=>v.genre).filter(Boolean))];
   el("tabs").innerHTML=['Tất cả',...genres].map((g,i)=>'<button class="pill'+(i===0?' on':'')+'" data-genre="'+esc(g)+'">'+esc(g)+'</button>').join("");
   el("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;el("tabs").querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");const g=b.dataset.genre;g==="Tất cả"?renderVideos(videos):renderVideos(videos.filter(v=>v.genre===g),true)};
-  document.querySelector(".chips").addEventListener("click",e=>{const a=e.target.closest("[data-sort]");if(!a)return;e.preventDefault();activeSort=a.dataset.sort;document.querySelectorAll(".chips [data-sort]").forEach(x=>x.classList.toggle("active",x===a));renderVideos(videos)});
+  document.querySelector(".chips").onclick=e=>{
+   const button=e.target.closest("button[data-sort]");if(!button)return;
+   activeSort=button.dataset.sort;
+   e.currentTarget.querySelectorAll("button[data-sort]").forEach(x=>x.setAttribute("aria-pressed",String(x===button)));
+   renderVideos(videos);
+  };
  }catch(error){el("pagi").parentElement.hidden=true;grid.innerHTML=emptyState("Không tải được video","Lỗi: "+error.message,true)}
 }
 function formatViews(n){return n?new Intl.NumberFormat("vi-VN",{notation:n>=10000?"compact":"standard",maximumFractionDigits:1}).format(n)+" lượt xem":"Chưa có lượt xem"}
