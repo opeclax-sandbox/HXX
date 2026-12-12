@@ -410,7 +410,7 @@ form.addEventListener("submit",async e=>{
  if(authMode==="reg"){
   if(password!==el("pw2").value){setMessage("Mật khẩu nhập lại chưa khớp.");return}
   if(!el("age").checked){setMessage("Bạn cần xác nhận từ 18 tuổi trở lên.");return}
-  const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:(el("dn").value.trim()||email.split("@")[0]).slice(0,24)}}});
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:(el("dn").value.trim()||email.split("@")[0]).slice(0,24),display_name:(el("dn").value.trim()||email.split("@")[0]).slice(0,24)}}});
   if(error){setMessage(error.message);return}
   if(data.session){currentUser=data.user;renderUser();closeModal();await loadVideos()}
   else setMessage("Đã gửi yêu cầu đăng ký. Hãy kiểm tra email để xác nhận tài khoản.");
