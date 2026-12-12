@@ -10,6 +10,22 @@ export default async function handler(req,res){
  try{
   const upstream=await fetch(url.toString(),{method:"GET",headers:{"X-API-Key":key,"Accept":"application/json"},signal:AbortSignal.timeout(15000)});
   const text=await upstream.text();let body;try{body=JSON.parse(text)}catch{body={error:"Telegram Hub returned non-JSON response"}}
+  const sanitizeVideo=v=>{
+   if(!v||typeof v!=="object"||Array.isArray(v))return v;
+   const approved=v.rights_status==="approved_stream"&&v.playback_approved===true;
+   if(approved)return v;
+   const clean={...v};
+   for(const field of ["playback_url","media_url","stream_url","file_url","url","source_url"])delete clean[field];
+   return clean;
+  };
+  const sanitizeList=list=>Array.isArray(list)?list.map(sanitizeVideo):list;
+  if(Array.isArray(body))body=sanitizeList(body);
+  else if(body&&typeof body==="object"){
+   for(const field of ["videos","items"])if(Array.isArray(body[field]))body[field]=sanitizeList(body[field]);
+   if(body.data&&typeof body.data==="object"){
+    for(const field of ["videos","items"])if(Array.isArray(body.data[field]))body.data[field]=sanitizeList(body.data[field]);
+   }else if(Array.isArray(body.data))body.data=sanitizeList(body.data);
+  }
   res.setHeader("Cache-Control","private, no-store");
   return res.status(upstream.status).json(body);
  }catch(error){return res.status(502).json({error:"Không kết nối được Telegram Hub.",detail:error.message});}
