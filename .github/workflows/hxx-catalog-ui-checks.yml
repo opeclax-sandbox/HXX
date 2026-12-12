@@ -1,0 +1,41 @@
+name: HXX catalog UI checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source without third-party actions
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git init .
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ -n "${PR_NUMBER}" ]; then
+            git fetch --depth=1 origin "refs/pull/${PR_NUMBER}/head"
+            git checkout --detach FETCH_HEAD
+          else
+            git fetch --depth=1 origin "${GITHUB_SHA}"
+            git checkout --detach FETCH_HEAD
+          fi
+      - name: Check homepage inline JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>(.*?)</script>", html, flags=re.S)
+          inline = next((s for s in scripts if "const SUPABASE_URL" in s), None)
+          if inline is None:
+              raise SystemExit("Supabase homepage script was not found")
+          Path("/tmp/hxx-inline.js").write_text(inline, encoding="utf-8")
+          PY
+          node --check /tmp/hxx-inline.js
+      - name: Run catalog contract tests
+        run: node --experimental-default-type=module --test tests/*.test.mjs
