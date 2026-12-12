@@ -374,7 +374,7 @@ async function loadVideos(){
     rating:"",
     playback_url:playback,
     rights_status:String(v.rights_status||""),
-    video_sources:playback.startsWith("https://")?[{source_type:/\\.m3u8(?:$|[?#])/i.test(playback)?"hls":"mp4",source_url:playback}]:[]
+    video_sources:playback.startsWith("https://")?[{source_type:/\.m3u8(?:$|[?#])/i.test(playback)?"hls":"mp4",source_url:playback}]:[]
    };
   });
   renderVideos(videos);
