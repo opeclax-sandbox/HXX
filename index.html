@@ -84,7 +84,8 @@ main{flex:1;min-width:0;padding:8px 8px 24px}
 .sub{margin-top:2px;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* 6. Phân trang dạng viên thuốc */
-.pagi{margin-top:20px;display:flex;justify-content:center}
+ .pagi{margin-top:20px;display:flex;justify-content:center}
+ .pagi[hidden],.pagi:has(#pagi:empty){display:none}
 .pagi div{display:flex;gap:4px;padding:6px;border:1px solid #fff;border-radius:0;background:var(--panel);overflow-x:auto;max-width:100%}
 .pagi button{min-width:36px;height:36px;border:1px solid #fff;border-radius:0;background:transparent;color:#fff}
 .pagi .on{background:#fff;color:#000;font-weight:700}
@@ -190,6 +191,11 @@ body.lock{overflow:hidden}
 .msg{min-height:18px;margin:10px 0 0;font-size:12px;color:#ff6b78}
 .note{margin:6px 0 0;font-size:11px;color:var(--mute)}
 @media (max-width:520px){.ibtn.red{display:none}}
+.empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 16px;border:var(--bw) dashed var(--bd);text-align:center}
+.empty-ic{width:56px;height:56px;display:grid;place-items:center;border:var(--bw) solid var(--bd);color:#e0101f;font-size:20px}
+.empty h2{margin:4px 0 0;font-size:17px}
+.empty p{margin:0;max-width:420px;color:var(--mute);line-height:1.5;text-wrap:pretty}
+.empty .abtn{margin-top:6px}
 </style>
 <script>
   window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
@@ -344,15 +350,23 @@ async function loadVideos(){
   renderVideos(videos);
   const genres=[...new Set(videos.map(v=>v.genre).filter(Boolean))];
   el("tabs").innerHTML=['Tất cả',...genres].map((g,i)=>'<button class="pill'+(i===0?' on':'')+'" data-genre="'+esc(g)+'">'+esc(g)+'</button>').join("");
-  el("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;el("tabs").querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");const g=b.dataset.genre;renderVideos(g==="Tất cả"?videos:videos.filter(v=>v.genre===g))};
- }catch(error){grid.innerHTML='<p class="note">Không tải được danh mục: '+esc(error.message)+'</p>'}
+  el("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;el("tabs").querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");const g=b.dataset.genre;g==="Tất cả"?renderVideos(videos):renderVideos(videos.filter(v=>v.genre===g),true)};
+ }catch(error){el("pagi").parentElement.hidden=true;grid.innerHTML=emptyState("Không tải được video","Lỗi: "+error.message,true)}
 }
 function card(v){
  const dur=v.duration_seconds?Math.floor(v.duration_seconds/60)+":"+String(v.duration_seconds%60).padStart(2,"0"):"HLS";
  const img=v.poster_path&&/^https:\/\//i.test(v.poster_path)?'<img src="'+esc(v.poster_path)+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">':"ẢNH ĐANG CẬP NHẬT";
  return '<a class="card" href="#watch/'+encodeURIComponent(v.slug)+'"><div class="thumb">'+img+'<span class="badge">'+esc(v.rating||"")+'</span><span class="dur">'+esc(dur)+'</span><span class="play"><span>▶</span></span></div><div class="meta"><div class="code">'+esc(v.genre||"VIDEO")+'</div><p class="ttl">'+esc(v.title)+'</p><div class="sub">'+esc(v.release_year||"")+'</div></div></a>';
 }
-function renderVideos(list){el("grid").innerHTML=list.length?list.map(card).join(""):'<p class="note">Chưa có video được xuất bản.</p>'}
+function emptyState(title,text,retry){
+ return '<div class="empty" role="status"><span class="empty-ic" aria-hidden="true">▶</span><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p>'+(retry?'<button type="button" class="abtn" onclick="loadVideos()">Tải lại</button>':'')+'</div>';
+}
+function renderVideos(list,filtered){
+ el("pagi").parentElement.hidden=!list.length;
+ el("grid").innerHTML=list.length?list.map(card).join(""):(filtered
+  ?emptyState("Không có video trong mục này","Hãy chọn mục khác hoặc quay lại tab Tất cả.")
+  :emptyState("Chưa có video nào","Video mới sẽ xuất hiện tại đây ngay khi được duyệt và xuất bản. Vui lòng quay lại sau.",true));
+}
 function stopPlayer(){
  if(hls){hls.destroy();hls=null}
  player.pause();player.removeAttribute("src");player.load();
