@@ -86,7 +86,7 @@ main{flex:1;min-width:0;padding:8px 8px 24px}
  .pagi{margin-top:20px;display:flex;justify-content:center}
  .pagi[hidden],.pagi:has(#pagi:empty){display:none}
 .pagi div{display:flex;gap:4px;padding:6px;border:1px solid #fff;border-radius:0;background:var(--panel);overflow-x:auto;max-width:100%}
-.pagi button{min-width:36px;height:36px;border:1px solid #fff;border-radius:0;background:transparent;color:#fff}
+.pagi button{min-width:36px;height:36px;border:1px solid #fff;border-radius:0;background:transparent;color:#fff}.page-controls{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:8px!important}.page-controls .note{padding:0 8px}
 .pagi .on{background:#fff;color:#000;font-weight:700}
 
 @media (min-width:640px){main{padding-inline:12px}.tabs{margin-inline:-12px;padding-inline:12px}}
@@ -312,7 +312,7 @@ const el=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tabs=["Mới nhất","Thịnh hành","Phổ biến"];
 const sorts=["Ngày phát hành","Cập nhật gần đây"];
-let videos=[],currentUser=null,currentVideo=null,hls=null,authMode="login",lastFocus=null,lastSavedAt=0,activeSort="newest";
+let videos=[],currentUser=null,currentVideo=null,hls=null,authMode="login",lastFocus=null,lastSavedAt=0,activeSort="newest",pageOffset=0,loadedThrough=0,hasMoreVideos=false,videoPageSize=100,loadingVideos=false;
 const homeEl=el("home"),detailEl=el("detail"),modal=el("modal"),form=el("authForm"),msg=el("msg"),player=el("videoPlayer");
 function setMessage(t){msg.textContent=t||""}
 function setAuthMode(m){
@@ -332,22 +332,34 @@ function renderUser(){
 async function refreshSession(){
  const {data}=await db.auth.getSession();currentUser=data.session?.user||null;renderUser();
 }
-async function loadVideos(){
- const grid=el("grid");grid.innerHTML='<p class="note">Đang tải danh mục video đã duyệt từ Telegram Hub…</p>';
+async function loadVideos({offset=0,append=false}={}){
+ if(loadingVideos)return;
+ loadingVideos=true;
+ const grid=el("grid");
+ if(!append)grid.innerHTML='<p class="note">Đang tải danh mục video…</p>';
+ el("pagi").innerHTML='<span class="note">Đang tải trang…</span>';
  try{
-  const params=new URLSearchParams({limit:"30",offset:"0"});
+  const params=new URLSearchParams({limit:String(videoPageSize),offset:String(offset)});
   const response=await fetch("/api/videos?"+params.toString(),{headers:{Accept:"application/json"}});
   const body=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(body.error||("Telegram Hub trả HTTP "+response.status));
   const rows=Array.isArray(body)?body:(body.videos||body.items||body.data?.videos||body.data?.items||body.data||[]);
   if(!Array.isArray(rows))throw new Error("Định dạng danh mục từ Telegram Hub chưa đúng.");
-  videos=rows.map((v,i)=>{
+  const mapped=rows.map((v,i)=>{
    const sourceId=String(v.source_id??v.sourceId??v.chat_id??v.channel_id??"");
    const messageId=String(v.message_id??v.messageId??v.id??"");
-   const playback=String(v.playback_url??v.media_url??v.url??"");
+   const rawPlayback=String(v.playback_url??v.media_url??v.url??"");
+   const streamApproved=v.rights_status==="approved_stream"&&v.playback_approved===true;
+   const playback=streamApproved&&/^https:\/\//i.test(rawPlayback)?rawPlayback:"";
    const poster=String(v.poster_url??v.thumbnail_url??v.thumbnail??v.poster??"");
-   return {id:(sourceId&&messageId)?sourceId+":"+messageId:String(v.id??i),source_id:sourceId,message_id:messageId,slug:sourceId+"_"+messageId,title:String(v.title??v.name??v.file_name??("Video "+(i+1))),description:String(v.description??""),poster_path:poster,genre:String(v.category??v.genre??"VIDEO"),release_year:v.release_year??"",duration_seconds:Number(v.duration_seconds??v.duration??0)||0,view_count:Number(v.view_count??v.views??v.play_count??v.viewCount??0)||0,published_at:String(v.published_at??v.created_at??v.release_date??v.uploaded_at??""),rating:String(v.quality??v.resolution??""),playback_url:playback,video_sources:playback?[{source_type:/\.m3u8(?:$|\?)/i.test(playback)?"hls":"file",source_url:playback}]:[]};
-  }).filter(v=>v.playback_url.startsWith("https://"));
+   return {id:(sourceId&&messageId)?sourceId+":"+messageId:String(v.id??(offset+i)),source_id:sourceId,message_id:messageId,slug:sourceId+"_"+messageId,title:String(v.title??v.name??v.file_name??("Video "+(offset+i+1))),description:String(v.description??""),poster_path:poster,genre:String(v.category??v.genre??"VIDEO"),release_year:v.release_year??"",duration_seconds:Number(v.duration_seconds??v.duration??0)||0,view_count:Number(v.view_count??v.views??v.play_count??v.viewCount??0)||0,published_at:String(v.published_at??v.created_at??v.release_date??v.uploaded_at??""),rating:String(v.quality??v.resolution??""),playback_url:playback,has_playback:!!playback,rights_status:String(v.rights_status??"pending_review"),video_sources:playback?[{source_type:/\.m3u8(?:$|\?)/i.test(playback)?"hls":"file",source_url:playback}]:[]};
+  });
+  if(append){
+   const seen=new Set(videos.map(v=>v.id));
+   videos=videos.concat(mapped.filter(v=>!seen.has(v.id)));
+  }else{videos=mapped;pageOffset=offset}
+  loadedThrough=offset+rows.length;
+  hasMoreVideos=typeof body.has_more==="boolean"?body.has_more:(typeof body.pagination?.has_more==="boolean"?body.pagination.has_more:rows.length===videoPageSize);
   renderVideos(videos);
   const genres=[...new Set(videos.map(v=>v.genre).filter(Boolean))];
   el("tabs").innerHTML=['Tất cả',...genres].map((g,i)=>'<button class="pill'+(i===0?' on':'')+'" data-genre="'+esc(g)+'">'+esc(g)+'</button>').join("");
@@ -358,13 +370,22 @@ async function loadVideos(){
    e.currentTarget.querySelectorAll("button[data-sort]").forEach(x=>x.setAttribute("aria-pressed",String(x===button)));
    renderVideos(videos);
   };
- }catch(error){el("pagi").parentElement.hidden=true;grid.innerHTML=emptyState("Không tải được video","Lỗi: "+error.message,true)}
+ }catch(error){el("pagi").innerHTML="";grid.innerHTML=emptyState("Không tải được video","Lỗi: "+error.message,true)}
+ finally{loadingVideos=false;renderPagination()}
+}
+function renderPagination(){
+ const nav=el("pagi");if(!videos.length){nav.innerHTML="";return}
+ const prev=pageOffset>0?'<button type="button" data-page="prev">‹ Trang trước</button>':"";
+ const next=hasMoreVideos?'<button type="button" data-page="next">Trang sau ›</button>':"";
+ const more=hasMoreVideos?'<button type="button" data-page="more">＋ Tải thêm</button>':"";
+ nav.innerHTML='<div class="page-controls"><span class="note">Đã tải '+videos.length+' video</span>'+prev+next+more+'</div>';
+ nav.onclick=e=>{const b=e.target.closest("button[data-page]");if(!b)return;const action=b.dataset.page;if(action==="prev")loadVideos({offset:Math.max(0,pageOffset-videoPageSize)});if(action==="next")loadVideos({offset:pageOffset+videoPageSize});if(action==="more")loadVideos({offset:loadedThrough,append:true})};
 }
 function formatViews(n){return n?new Intl.NumberFormat("vi-VN",{notation:n>=10000?"compact":"standard",maximumFractionDigits:1}).format(n)+" lượt xem":"Chưa có lượt xem"}
 function card(v){
  const dur=v.duration_seconds?Math.floor(v.duration_seconds/60)+":"+String(v.duration_seconds%60).padStart(2,"0"):"";
  const img=v.poster_path&&/^https:\/\//i.test(v.poster_path)?'<img src="'+esc(v.poster_path)+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">':"ẢNH ĐANG CẬP NHẬT";
- return '<a class="card" href="#watch/'+encodeURIComponent(v.slug)+'"><div class="thumb">'+img+'<span class="badge">'+esc(v.rating||"")+'</span><span class="dur">'+esc(dur)+'</span><span class="play"><span>▶</span></span></div><div class="meta"><div class="code">'+esc(v.genre||"VIDEO")+'</div><p class="ttl">'+esc(v.title)+'</p><div class="sub"><span>'+esc(v.release_year||"")+'</span><span>'+esc(formatViews(v.view_count))+'</span></div></div></a>';
+ return '<a class="card" href="#watch/'+encodeURIComponent(v.slug)+'"><div class="thumb">'+img+'<span class="badge">'+esc(v.has_playback?"ĐÃ DUYỆT PHÁT":"CHƯA CÓ NGUỒN PHÁT")+'</span><span class="dur">'+esc(dur)+'</span><span class="play"><span>▶</span></span></div><div class="meta"><div class="code">'+esc(v.genre||"VIDEO")+'</div><p class="ttl">'+esc(v.title)+'</p><div class="sub"><span>'+esc(v.release_year||"")+'</span><span>'+esc(formatViews(v.view_count))+'</span></div></div></a>';
 }
 function emptyState(title,text,retry){
  return '<div class="empty" role="status"><span class="empty-ic" aria-hidden="true">▶</span><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p>'+(retry?'<button type="button" class="abtn" onclick="loadVideos()">Tải lại</button>':'')+'</div>';
@@ -399,9 +420,9 @@ async function openVideo(slug){
  detailEl.querySelector(".desc").innerHTML="<p>"+esc(v.description||"Chưa có mô tả.")+"</p>";
  detailEl.querySelector(".bc .cur").textContent=v.title;
  detailEl.querySelector(".bc").querySelector("a").onclick=e=>{e.preventDefault();location.hash=""};
- el("playerStatus").textContent=v.video_sources.length?"Nguồn demo HLS đã sẵn sàng":"Chưa có nguồn phát đã duyệt.";
+ el("playerStatus").textContent=v.has_playback?"Nguồn phát đã qua duyệt quyền.":"Chưa có nguồn phát đã duyệt. Video này chỉ hiển thị thông tin.";\n player.controls=!!v.has_playback;
  if(currentUser){const saved=Number(localStorage.getItem("hxx_progress_"+currentUser.id+"_"+v.id)||0);if(saved>10)player.addEventListener("loadedmetadata",()=>{if(player.duration>saved)player.currentTime=saved},{once:true});}
- playSource(v.video_sources[0]);
+ if(v.has_playback&&v.video_sources.length)playSource(v.video_sources[0]);else stopPlayer();
  const views=detailEl.querySelector(".mi");if(views&&!views.querySelector("[data-view-count]")){const span=document.createElement("span");span.dataset.viewCount="1";span.textContent=formatViews(v.view_count);views.appendChild(span)}
  const acts=detailEl.querySelectorAll(".abtn");
  acts[0].onclick=()=>{acts[0].classList.toggle("on")};
