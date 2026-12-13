@@ -153,7 +153,7 @@ async function pageFallback(pageUrl: string) {
   }
 }
 
-const BLOCKED_CONTENT_TERMS = ["未成年","未满18","小学生","中学生","初中","高中","学生妹","校服","幼女","萝莉","儿童","小孩","孩子","少女","幼师","女儿","妹妹","表妹","强奸","迷奸","轮奸","强迫","强制","强上","侵犯","偷拍","迷药","下药","昏迷","非自愿","不自愿","强行","灌醉","灌药","被下药"];
+const BLOCKED_CONTENT_TERMS = ["未成年","未满18","小学生","中学生","初中","高中","学生","学妹","学姐","校花","学生妹","校服","幼女","萝莉","儿童","小孩","孩子","少女","幼师","女儿","妹妹","表妹","强奸","迷奸","轮奸","强迫","强制","强上","侵犯","偷拍","迷药","下药","昏迷","非自愿","不自愿","强行","灌醉","灌药","被下药","暴力","虐待","威胁","胁迫","睡着","无意识"];
 function isBlocked(title: string, tags: string[]) {
   const searchable = (title + " " + tags.join(" ")).toLowerCase();
   return BLOCKED_CONTENT_TERMS.some((term) => searchable.includes(term.toLowerCase()));
