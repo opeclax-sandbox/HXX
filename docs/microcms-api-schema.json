@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HXX microCMS content model",
+  "description": "Reference schema specification. Create these Content APIs in the microCMS dashboard; this JSON is documentation, not an importable microCMS schema export.",
+  "apis": [
+    {
+      "endpoint": "site-settings",
+      "type": "object",
+      "fields": [
+        {
+          "id": "siteName",
+          "type": "text",
+          "required": true
+        },
+        {
+          "id": "tagline",
+          "type": "text"
+        },
+        {
+          "id": "announcement",
+          "type": "text"
+        },
+        {
+          "id": "logo",
+          "type": "image"
+        },
+        {
+          "id": "supportUrl",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "endpoint": "banners",
+      "type": "list",
+      "fields": [
+        {
+          "id": "title",
+          "type": "text",
+          "required": true
+        },
+        {
+          "id": "description",
+          "type": "textarea"
+        },
+        {
+          "id": "image",
+          "type": "image"
+        },
+        {
+          "id": "link",
+          "type": "text"
+        },
+        {
+          "id": "isActive",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "id": "priority",
+          "type": "number"
+        },
+        {
+          "id": "startsAt",
+          "type": "date"
+        },
+        {
+          "id": "endsAt",
+          "type": "date"
+        }
+      ]
+    },
+    {
+      "endpoint": "categories",
+      "type": "list",
+      "fields": [
+        {
+          "id": "name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "id": "slug",
+          "type": "text",
+          "required": true
+        },
+        {
+          "id": "description",
+          "type": "textarea"
+        },
+        {
+          "id": "image",
+          "type": "image"
+        },
+        {
+          "id": "sortOrder",
+          "type": "number"
+        },
+        {
+          "id": "isActive",
+          "type": "boolean",
+          "required": true
+        }
+      ]
+    },
+    {
+      "endpoint": "editorial-pages",
+      "type": "list",
+      "fields": [
+        {
+          "id": "title",
+          "type": "text",
+          "required": true
+        },
+        {
+          "id": "slug",
+          "type": "text",
+          "required": true
+        },
+        {
+          "id": "summary",
+          "type": "textarea"
+        },
+        {
+          "id": "body",
+          "type": "richEditor"
+        },
+        {
+          "id": "coverImage",
+          "type": "image"
+        },
+        {
+          "id": "isPublished",
+          "type": "boolean",
+          "required": true
+        },
+        {
+          "id": "seoTitle",
+          "type": "text"
+        },
+        {
+          "id": "seoDescription",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "endpoint": "featured-sections",
+      "type": "list",
+      "fields": [
+        {
+          "id": "title",
+          "type": "text",
+          "required": true
+        },
+        {
+          "id": "description",
+          "type": "textarea"
+        },
+        {
+          "id": "catalogVideoIds",
+          "type": "textarea"
+        },
+        {
+          "id": "sortOrder",
+          "type": "number"
+        },
+        {
+          "id": "isActive",
+          "type": "boolean",
+          "required": true
+        }
+      ]
+    }
+  ]
+}
