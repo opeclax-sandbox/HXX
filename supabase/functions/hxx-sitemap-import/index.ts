@@ -118,19 +118,41 @@ function safeImage(value: string, pageUrl: string) {
 
 async function pageFallback(pageUrl: string) {
   try {
-    const html = await fetchText(pageUrl, 7000);
+    const html = await fetchText(pageUrl, 5000);
     const doc = new DOMParser().parseFromString(html, "text/html");
     const meta = (selector: string) => doc.querySelector(selector)?.getAttribute("content")?.trim() || "";
     const canonical = doc.querySelector('link[rel="canonical"]')?.getAttribute("href") || "";
     const canonicalUrl = canonical ? allowedUrl(canonical, pageUrl) : null;
-    const title = meta('meta[property="og:title"]') || meta('meta[name="twitter:title"]') || doc.querySelector("title")?.textContent?.trim() || "";
-    const poster = safeImage(meta('meta[property="og:image"]') || meta('meta[name="twitter:image"]'), pageUrl);
-    const description = meta('meta[property="og:description"]') || meta('meta[name="description"]') || "";
-    const published = meta('meta[property="article:published_time"]') || meta('meta[name="date"]') || "";
-    const duration = Number(meta('meta[property="video:duration"]'));
-    return { canonicalUrl, title, poster, description, published, duration: Number.isFinite(duration) && duration > 0 ? Math.floor(duration) : null };
+    const title = doc.querySelector("h1.watch-title")?.textContent?.trim()
+      || doc.querySelector('.breadcrumbs [aria-current="page"]')?.textContent?.trim()
+      || meta('meta[property="og:title"]') || meta('meta[name="twitter:title"]')
+      || doc.querySelector("title")?.textContent?.trim() || "";
+    // Read only the poster attribute; never read/store the video element's src.
+    const posterAttr = doc.querySelector("video#media[poster]")?.getAttribute("poster")
+      || doc.querySelector("video[poster]")?.getAttribute("poster") || "";
+    const poster = safeImage(posterAttr || meta('meta[property="og:image"]') || meta('meta[name="twitter:image"]'), pageUrl);
+    const description = meta('meta[property="og:description"]') || meta('meta[name="description"]')
+      || doc.querySelector(".watch-description")?.textContent?.trim() || "";
+    const fact = (label: string) => {
+      for (const row of [...doc.querySelectorAll(".watch-facts > div")]) {
+        if (row.querySelector("dt")?.textContent?.trim() === label) return row.querySelector("dd")?.textContent?.trim() || "";
+      }
+      return "";
+    };
+    const published = meta('meta[property="article:published_time"]') || meta('meta[name="date"]') || fact("发布时间");
+    const durationText = fact("时长");
+    const durationParts = durationText.split(":").map(Number);
+    const durationFromText = durationParts.length === 2 && durationParts.every(Number.isFinite)
+      ? durationParts[0] * 60 + durationParts[1]
+      : durationParts.length === 3 && durationParts.every(Number.isFinite)
+        ? durationParts[0] * 3600 + durationParts[1] * 60 + durationParts[2] : null;
+    const durationMeta = Number(meta('meta[property="video:duration"]'));
+    const duration = Number.isFinite(durationMeta) && durationMeta > 0 ? Math.floor(durationMeta) : durationFromText;
+    const views = Number(doc.querySelector(".watch-views strong")?.textContent?.replace(/[^0-9]/g, "") || 0);
+    const tags = [...doc.querySelectorAll(".watch-tags a")].map((a) => a.textContent?.trim() || "").filter(Boolean).slice(0, 30);
+    return { canonicalUrl, title, poster, description, published, duration, views, tags };
   } catch {
-    return { canonicalUrl: null, title: "", poster: null, description: "", published: "", duration: null };
+    return { canonicalUrl: null, title: "", poster: null, description: "", published: "", duration: null, views: 0, tags: [] };
   }
 }
 
@@ -144,11 +166,15 @@ async function parseEntry(node: Element, sitemapUrl: string) {
   let poster = safeImage(localText(videoNode, "thumbnail_loc"), pageUrl);
   const publication = localText(videoNode, "publication_date") || localText(node, "lastmod");
   const durationRaw = Number(localText(videoNode, "duration"));
-  const viewsRaw = Number(localText(videoNode, "view_count"));
-  const tags = [...(videoNode?.getElementsByTagNameNS("*", "tag") || [])]
+  let viewsRaw = Number(localText(videoNode, "view_count"));
+  let tags = [...(videoNode?.getElementsByTagNameNS("*", "tag") || [])]
     .map((tag) => tag.textContent?.trim() || "").filter(Boolean).slice(0, 20);
 
   let canonicalUrl = pageUrl;
+  const blocked = ["未成年","未满18","小学生","中学生","初中","高中","学生妹","校服","幼女","萝莉","儿童","小孩","孩子","少女","幼师","女儿","妹妹","表妹","强奸","迷奸","轮奸","强迫","强制","强上","侵犯","偷拍","偷拍","迷药","下药","昏迷","非自愿","不自愿","强行"];
+  const searchable = (title + " " + tags.join(" ")).toLowerCase();
+  if (blocked.some((term) => searchable.includes(term.toLowerCase()))) return null;
+
   let completeness = "sitemap";
   if (!title || !poster) {
     const fallback = await pageFallback(pageUrl);
@@ -156,6 +182,8 @@ async function parseEntry(node: Element, sitemapUrl: string) {
     description = description || fallback.description;
     poster = poster || fallback.poster;
     canonicalUrl = fallback.canonicalUrl || pageUrl;
+    viewsRaw = viewsRaw || fallback.views || 0;
+    tags = [...new Set([...tags, ...(fallback.tags || [])])].slice(0, 30);
     if (fallback.duration && !(durationRaw > 0)) {
       // use the page duration only when the sitemap does not provide one
     }
@@ -352,6 +380,35 @@ Deno.serve(async (req: Request) => {
     if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
+    if (action === "pending") {
+      const result = await rest("hxx_source_catalog?select=id,title,description,category,release_year,duration_seconds,poster_url,source_updated_at,metadata,created_at&source_id=eq." + encodeURIComponent(SOURCE_ID) + "&rights_status=eq.pending_review&order=created_at.desc&limit=50");
+      return json({ items: result.data || [], source_id: SOURCE_ID });
+    }
+    if (action === "review") {
+      const id = String(body.id || "");
+      const decision = String(body.decision || "");
+      if (!id) return json({ error: "Thiếu mã bản ghi." }, 400);
+      const selected = await rest("hxx_source_catalog?id=eq." + encodeURIComponent(id) + "&source_id=eq." + encodeURIComponent(SOURCE_ID) + "&select=id,rights_status");
+      if (!selected.data?.[0] || selected.data[0].rights_status !== "pending_review") return json({ error: "Bản ghi không còn ở hàng chờ duyệt." }, 409);
+      if (decision === "reject") {
+        await rest("hxx_source_catalog?id=eq." + encodeURIComponent(id), { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ rights_status: "rejected", publication_status: "hidden", playback_url: null, reviewed_at: now(), reviewed_by: user.id, updated_at: now() }) });
+        return json({ ok: true, decision });
+      }
+      if (decision !== "metadata") return json({ error: "Quyết định duyệt không hợp lệ." }, 400);
+      const rightsHolder = String(body.rights_holder || "").trim().slice(0, 240);
+      const licenseReference = String(body.license_reference || "").trim().slice(0, 240);
+      const evidenceUrl = String(body.rights_evidence_url || "").trim();
+      if (!rightsHolder || !licenseReference || !/^https:\/\//i.test(evidenceUrl) || body.performer_age_verified !== true || body.performer_consent_verified !== true) {
+        return json({ error: "Cần chủ sở hữu quyền, mã giấy phép, bằng chứng HTTPS và xác nhận đủ tuổi/đồng thuận." }, 400);
+      }
+      await rest("hxx_source_catalog?id=eq." + encodeURIComponent(id), { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({
+        rights_status: "approved_metadata", publication_status: "published", playback_url: null,
+        rights_holder: rightsHolder, license_reference: licenseReference, rights_evidence_url: evidenceUrl,
+        performer_age_verified: true, performer_consent_verified: true,
+        reviewed_at: now(), reviewed_by: user.id, updated_at: now()
+      }) });
+      return json({ ok: true, decision });
+    }
     if (action === "start") return json(await startJob());
     if (action === "pause") {
       const id = String(body.job_id || "");
