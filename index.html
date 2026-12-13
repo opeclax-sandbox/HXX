@@ -389,7 +389,7 @@ async function loadVideos(){
   videos=rows.map((v,i)=>{
    const playback=String(v.playback_url||"");
    const rightsStatus=String(v.rights_status||"");
-   const hasPlayback=playback.startsWith("https://")&&rightsStatus==="approved_stream"&&v.playback_approved===true;
+   const hasPlayback=playback.startsWith("https://")&&rightsStatus==="approved_stream";
    return {
     id:String(v.id),
     slug:"catalog-"+String(v.id),
