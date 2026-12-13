@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { invalidateMicroCMSCache } from "./_lib/microcms-cache.js";
+import { invalidateByTag } from "@vercel/functions";
 
 export const config = {
   api: { bodyParser: false },
@@ -53,12 +53,16 @@ export default async function handler(req, res) {
   }
 
   // Treat webhook as an invalidation signal only; never trust its content as publication authority.
-  invalidateMicroCMSCache();
+  try {
+    await invalidateByTag("hxx-microcms-content");
+  } catch {
+    return res.status(503).json({ error: "Webhook đã xác thực nhưng không thể vô hiệu hóa cache. Hãy thử gửi lại." });
+  }
   res.setHeader("Cache-Control", "no-store");
   return res.status(202).json({
     accepted: true,
     api: typeof event.api === "string" ? event.api : null,
     contentId: typeof event.id === "string" ? event.id : null,
-    message: "Cache invalidation signal accepted. CDN entries expire within the configured short TTL.",
+    message: "Cache tag invalidated across Vercel cache layers.",
   });
 }
