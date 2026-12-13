@@ -385,7 +385,7 @@ Deno.serve(async (req: Request) => {
       const offset = Math.max(0, Math.floor(Number(body.offset || 0)));
       const result = await rest("hxx_source_catalog?select=id,title,description,category,release_year,duration_seconds,poster_url,source_updated_at,metadata,created_at&source_id=eq." + encodeURIComponent(SOURCE_ID) + "&rights_status=eq.pending_review&order=created_at.desc&limit=50", { headers: { Prefer: "count=exact", Range: offset + "-" + (offset + 49) } });
       const range = result.response.headers.get("content-range") || "";
-      const match = range.match(/\\/(\\d+)$/);
+      const match = range.match(/\/(\d+)$/);
       return json({ items: result.data || [], source_id: SOURCE_ID, offset, total: match ? Number(match[1]) : null });
     }
     if (action === "review") {
