@@ -5,10 +5,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
 const SOURCE_ID = "external-sitemap-3lg7zcu3";
 const SOURCE_HOST = "3lg7zcu3.garymorgan3490.icu";
-const SITEMAPS = [
-  "https://3lg7zcu3.garymorgan3490.icu/sitemaps/pages.xml",
-  ...Array.from({ length: 15 }, (_, i) => "https://3lg7zcu3.garymorgan3490.icu/sitemaps/videos-" + (i + 1) + ".xml")
-];
+const SITEMAPS = Array.from({ length: 15 }, (_, i) => "https://3lg7zcu3.garymorgan3490.icu/sitemaps/videos-" + (i + 1) + ".xml");
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -328,7 +325,7 @@ async function stepJob(jobId: string) {
     return { job_id: jobId, fetched: 0, staged: 0, duplicates: 0, rejected: 0, done, remaining: done ? 0 : null };
   }
 
-  const records = await mapLimit(batch, 12, async (node) => {
+  const records = await mapLimit(batch, 24, async (node) => {
     try { return await parseEntry(node, sitemapUrl); } catch { return null; }
   });
   const valid = records.filter(Boolean) as any[];
