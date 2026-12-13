@@ -153,6 +153,12 @@ async function pageFallback(pageUrl: string) {
   }
 }
 
+const BLOCKED_CONTENT_TERMS = ["未成年","未满18","小学生","中学生","初中","高中","学生妹","校服","幼女","萝莉","儿童","小孩","孩子","少女","幼师","女儿","妹妹","表妹","强奸","迷奸","轮奸","强迫","强制","强上","侵犯","偷拍","迷药","下药","昏迷","非自愿","不自愿","强行","灌醉","灌药","被下药"];
+function isBlocked(title: string, tags: string[]) {
+  const searchable = (title + " " + tags.join(" ")).toLowerCase();
+  return BLOCKED_CONTENT_TERMS.some((term) => searchable.includes(term.toLowerCase()));
+}
+
 async function parseEntry(node: Element, sitemapUrl: string) {
   const rawLoc = localText(node, "loc");
   const pageUrl = allowedUrl(rawLoc);
@@ -168,10 +174,6 @@ async function parseEntry(node: Element, sitemapUrl: string) {
     .map((tag) => tag.textContent?.trim() || "").filter(Boolean).slice(0, 20);
 
   let canonicalUrl = pageUrl;
-  const blocked = ["未成年","未满18","小学生","中学生","初中","高中","学生妹","校服","幼女","萝莉","儿童","小孩","孩子","少女","幼师","女儿","妹妹","表妹","强奸","迷奸","轮奸","强迫","强制","强上","侵犯","偷拍","偷拍","迷药","下药","昏迷","非自愿","不自愿","强行"];
-  const searchable = (title + " " + tags.join(" ")).toLowerCase();
-  if (blocked.some((term) => searchable.includes(term.toLowerCase()))) return null;
-
   let completeness = "sitemap";
   if (!title || !poster) {
     const fallback = await pageFallback(pageUrl);
@@ -181,6 +183,7 @@ async function parseEntry(node: Element, sitemapUrl: string) {
     canonicalUrl = fallback.canonicalUrl || pageUrl;
     viewsRaw = viewsRaw || fallback.views || 0;
     tags = [...new Set([...tags, ...(fallback.tags || [])])].slice(0, 30);
+    if (isBlocked(title, tags) || !title) return null;
     if (fallback.duration && !(durationRaw > 0)) {
       // use the page duration only when the sitemap does not provide one
     }
@@ -191,6 +194,7 @@ async function parseEntry(node: Element, sitemapUrl: string) {
     const finalDuration = durationRaw > 0 ? Math.floor(durationRaw) : fallback.duration;
     return buildRecord({ pageUrl, canonicalUrl, sitemapUrl, title, description, poster, publication: publication || fallback.published, duration: finalDuration, viewsRaw, tags, completeness });
   }
+  if (isBlocked(title, tags) || !title) return null;
   return buildRecord({ pageUrl, canonicalUrl, sitemapUrl, title, description, poster, publication, duration: durationRaw > 0 ? Math.floor(durationRaw) : null, viewsRaw, tags, completeness });
 }
 
@@ -378,8 +382,11 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
     if (action === "pending") {
-      const result = await rest("hxx_source_catalog?select=id,title,description,category,release_year,duration_seconds,poster_url,source_updated_at,metadata,created_at&source_id=eq." + encodeURIComponent(SOURCE_ID) + "&rights_status=eq.pending_review&order=created_at.desc&limit=50");
-      return json({ items: result.data || [], source_id: SOURCE_ID });
+      const offset = Math.max(0, Math.floor(Number(body.offset || 0)));
+      const result = await rest("hxx_source_catalog?select=id,title,description,category,release_year,duration_seconds,poster_url,source_updated_at,metadata,created_at&source_id=eq." + encodeURIComponent(SOURCE_ID) + "&rights_status=eq.pending_review&order=created_at.desc&limit=50", { headers: { Prefer: "count=exact", Range: offset + "-" + (offset + 49) } });
+      const range = result.response.headers.get("content-range") || "";
+      const match = range.match(/\\/(\\d+)$/);
+      return json({ items: result.data || [], source_id: SOURCE_ID, offset, total: match ? Number(match[1]) : null });
     }
     if (action === "review") {
       const id = String(body.id || "");
