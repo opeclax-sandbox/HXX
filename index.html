@@ -387,9 +387,11 @@ async function loadVideos(){
   const rows=Array.isArray(data)?data:[];
   catalogTotal=Number(rows[0]?.total_count||0);
   videos=rows.map((v,i)=>{
-   const playback=String(v.playback_url||"");
    const rightsStatus=String(v.rights_status||"");
-   const hasPlayback=playback.startsWith("https://")&&rightsStatus==="approved_stream";
+   const hasPlayback=rightsStatus==="approved_stream";
+   const playback=hasPlayback
+    ? SUPABASE_URL+"/functions/v1/hxx-playback?id="+encodeURIComponent(String(v.id))
+    : "";
    return {
     id:String(v.id),
     slug:"catalog-"+String(v.id),
