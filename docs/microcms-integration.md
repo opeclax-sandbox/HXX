@@ -91,7 +91,7 @@ Scope Preview first. Add Production only after Preview QA and explicit release a
 - `GET /api/microcms?endpoint=featured-sections&limit=20`
 - `POST /api/microcms-webhook` — signed custom webhook only.
 
-The proxy allowlists endpoint IDs and query parameters, caps list size, keeps the API key server-side, and caches successful GET responses briefly. The webhook validates `x-microcms-signature` using HMAC-SHA256 over the original raw request body before invalidating the function-instance cache. Vercel CDN entries use a short TTL and expire automatically; this invalidation is best-effort across serverless instances, not a guaranteed global purge.
+The proxy allowlists endpoint IDs and query parameters, caps list size, keeps the API key server-side, and stores successful GET responses in Vercel Runtime Cache with the `hxx-microcms-content` tag. CDN responses carry the same cache tag. The webhook validates `x-microcms-signature` using HMAC-SHA256 over the original raw request body, then calls Vercel `invalidateByTag` to invalidate CDN and Runtime Cache entries. A short TTL remains as a fallback.
 
 ## Webhook setup
 
