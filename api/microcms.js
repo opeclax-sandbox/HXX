@@ -1,4 +1,4 @@
-import { getCached, setCached } from "./_lib/microcms-cache.js";
+import { getCache } from "@vercel/functions";
 
 const ALLOWED_ENDPOINTS = new Set([
   "site-settings",
@@ -8,7 +8,8 @@ const ALLOWED_ENDPOINTS = new Set([
   "featured-sections",
 ]);
 const MAX_LIMIT = 50;
-const CACHE_CONTROL = "public, s-maxage=30, stale-while-revalidate=60";
+const CACHE_TAG = "hxx-microcms-content";
+const CACHE_TTL_SECONDS = 30;
 
 function sendError(res, status, error) {
   res.setHeader("Cache-Control", "no-store");
@@ -52,11 +53,17 @@ export default async function handler(req, res) {
     ? `https://${domain}/api/v1/site-settings`
     : `https://${domain}/api/v1/${endpoint}?${params.toString()}`;
   const cacheKey = url;
-  const cached = getCached(cacheKey);
-  if (cached) {
-    res.setHeader("Cache-Control", CACHE_CONTROL);
-    res.setHeader("X-HXX-Content-Cache", "HIT");
-    return res.status(200).json(cached);
+  const cache = getCache({ namespace: "hxx-microcms" });
+  try {
+    const cached = await cache.get(cacheKey);
+    if (cached) {
+      res.setHeader("Vercel-CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
+      res.setHeader("Vercel-Cache-Tag", CACHE_TAG);
+      res.setHeader("X-HXX-Content-Cache", "HIT");
+      return res.status(200).json(cached);
+    }
+  } catch {
+    // Cache is an optimization; fall through to microCMS when unavailable.
   }
 
   try {
@@ -80,8 +87,13 @@ export default async function handler(req, res) {
         payload?.message || "Không thể lấy nội dung từ microCMS.");
     }
 
-    setCached(cacheKey, payload);
-    res.setHeader("Cache-Control", CACHE_CONTROL);
+    try {
+      await cache.set(cacheKey, payload, { ttl: CACHE_TTL_SECONDS, tags: [CACHE_TAG] });
+    } catch {
+      // A cache outage must not prevent editorial content from being served.
+    }
+    res.setHeader("Vercel-CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
+    res.setHeader("Vercel-Cache-Tag", CACHE_TAG);
     res.setHeader("X-HXX-Content-Cache", "MISS");
     return res.status(200).json(payload);
   } catch {
