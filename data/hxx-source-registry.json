@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "policy": "Registry-only discovery. Connectivity checks send HEAD requests only and never crawl pages, fetch video metadata, download media, or expose playback URLs. API ingestion and playback remain deny-by-default until documented provider and per-item rights, age, consent, and technical authorization checks pass.",
+  "sources": [
+    { "id": "souavzy", "name": "Souavzy AppleCMS API", "type": "applecms_api", "url": "https://api.souavzy.vip/api.php/provide/vod/", "envKey": "APPLECMS_SOUAVZY_URL", "paths": [] },
+    { "id": "apiyutu", "name": "ApiYutu AppleCMS API", "type": "applecms_api", "url": "https://apiyutu.com/api.php/provide/vod/", "envKey": "APPLECMS_APIYUTU_URL", "paths": [] },
+    { "id": "lbapi9", "name": "LBApi9 AppleCMS API", "type": "applecms_api", "url": "https://lbapi9.com/api.php/provide/vod/", "envKey": "APPLECMS_LBAPI9_URL", "paths": [] },
+    { "id": "slapibf", "name": "Slapibf AppleCMS API", "type": "applecms_api", "url": "https://slapibf.com/api.php/provide/vod/", "envKey": "APPLECMS_SLAPIBF_URL", "paths": [] },
+    { "id": "jipinvip1", "name": "JipinVIP1 AppleCMS API", "type": "applecms_api", "url": "https://jipinvip1.com/api.php/provide/vod/", "envKey": "APPLECMS_JIPINVIP1_URL", "paths": [] },
+    { "id": "garymorgan3490", "name": "garymorgan3490 source", "type": "website", "url": "https://3lg7zcu3.garymorgan3490.icu/", "paths": [] },
+    { "id": "91tao-us", "name": "91tao source", "type": "website", "url": "https://tb7nri7d.91tao.us.ci/", "paths": [] },
+    { "id": "taopian91-us", "name": "taopian91 source", "type": "website", "url": "https://1dwa60ri.taopian91.us.ci/", "paths": [] },
+    { "id": "shanxiuyigdd", "name": "shanxiuyigdd source", "type": "website", "url": "https://b8rwrbxc.shanxiuyigdd.icu/", "paths": [] },
+    { "id": "91taopian", "name": "91taopian", "type": "website", "url": "https://www.91taopian.com/", "paths": [] },
+    { "id": "hsex-men", "name": "hsex.men", "type": "website", "url": "https://hsex.men/", "paths": ["/list-1.htm", "/list-1000.htm", "/list-1.htm?sort=hot"] },
+    { "id": "sexonline-blog", "name": "sexonline.blog", "type": "website", "url": "https://sexonline.blog/", "paths": [] },
+    { "id": "sexvn", "name": "sexvn.co", "type": "website", "url": "https://sexvn.co/", "paths": ["/sex-trung-quoc"] },
+    { "id": "buomtv", "name": "buomtv.biz", "type": "website", "url": "https://buomtv.biz/", "paths": ["/video", "/latest/all", "/discover/movie-category", "/category/bo-suu-tap-phim-sex-nong-bong/85?type=long", "/category/jav-vietsub/3?type=long", "/category/phim-sex-trung-quoc/4?type=long"] },
+    { "id": "xnhau", "name": "xnhau.plus", "type": "website", "url": "https://xnhau.plus/", "paths": ["/the-loai/", "/channels/", "/clip-sex-moi/"] },
+    { "id": "viet69", "name": "viet69.be", "type": "website", "url": "https://viet69.be/", "paths": ["/bai-viet/", "/tag/clip/", "/tag/clip/all"] },
+    { "id": "javhay", "name": "javhay.onl", "type": "website", "url": "https://javhay.onl/vi-vn/", "paths": [] },
+    { "id": "clipviet-preview", "name": "ClipViet preview", "type": "website", "url": "https://dc7e4ff9.clipviet-live-independent-preview.pages.dev/", "paths": [] }
+  ]
+}
