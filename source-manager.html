@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>HXX · Quản lý nguồn</title>
+<style>
+:root{color-scheme:dark;font:14px/1.5 system-ui,sans-serif;background:#090909;color:#f3f3f3}*{box-sizing:border-box}body{margin:0}header{padding:18px max(16px,calc((100vw - 1120px)/2));background:#111;border-bottom:1px solid #333}h1{font-size:21px;margin:0}main{max-width:1120px;margin:auto;padding:18px 16px}.muted{color:#aaa}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}button{background:#1d1d1d;color:#fff;border:1px solid #555;border-radius:6px;padding:10px 14px;font:inherit;cursor:pointer}button:disabled{opacity:.5}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.tile,.source{border:1px solid #333;background:#111;border-radius:8px;padding:12px;min-width:0}.tile b{display:block;font-size:22px}.source{margin:9px 0}.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.name{font-weight:650}.pill{display:inline-block;padding:2px 8px;border:1px solid #555;border-radius:99px;font-size:12px;margin:3px 4px 3px 0}.good{border-color:#397b55;color:#9be0b2}.warn{border-color:#8a7136;color:#f0d38d}.bad{border-color:#944b4b;color:#ffaaaa}.url{overflow-wrap:anywhere;color:#aaa;font-size:12px}.paths{color:#aaa;font-size:12px;overflow-wrap:anywhere;margin-top:5px}.error{color:#ffaaaa}a{color:#ddd}@media(max-width:600px){.summary{grid-template-columns:repeat(3,1fr)}.tile{padding:9px}.tile b{font-size:18px}}
+</style></head>
+<body>
+<header><h1>HXX · Quản lý nguồn</h1><div class="muted">Danh sách nguồn đã đăng ký · kiểm tra kết nối HEAD · không tải nội dung video</div></header>
+<main>
+<div class="actions"><button id="refresh">Kiểm tra lại tất cả nguồn</button><button id="cached">Xem danh sách không kiểm tra</button><a href="/provider-lab.html">AppleCMS Provider Lab</a></div>
+<div class="summary"><div class="tile"><span class="muted">Tổng nguồn</span><b id="total">—</b></div><div class="tile"><span class="muted">Kết nối được</span><b id="reachable">—</b></div><div class="tile"><span class="muted">Chờ xác minh</span><b id="pending">—</b></div></div>
+<p id="status" class="muted" role="status">Đang tải danh sách nguồn…</p>
+<section id="sources"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reachable=s=>["REACHABLE","REACHABLE_METHOD_UNSUPPORTED"].includes(s);
+function badge(value,kind=""){return '<span class="pill '+kind+'">'+esc(value||"UNKNOWN")+'</span>'}
+function render(data){
+ const rows=data.sources||[];
+ $("total").textContent=rows.length;
+ $("reachable").textContent=rows.filter(x=>reachable(x.connection)).length;
+ $("pending").textContent=rows.filter(x=>!x.metadataEnabled||!x.playbackEnabled).length;
+ $("sources").innerHTML=rows.map(s=>{
+  const c=reachable(s.connection)?"good":s.connection==="NOT_CHECKED"?"warn":"bad";
+  return '<article class="source"><div class="top"><span class="name">'+esc(s.name)+'</span><span>'+badge(s.connection,c)+badge(s.rightsStatus,"warn")+'</span></div><div class="url">'+esc(s.url)+'</div><div>'+badge(s.type)+badge(s.configured?"CONFIGURED":"NOT_CONFIGURED",s.configured?"good":"warn")+badge("Metadata: "+(s.metadataEnabled?"ON":"OFF"),s.metadataEnabled?"good":"warn")+badge("Playback: "+(s.playbackEnabled?"ON":"OFF"),s.playbackEnabled?"good":"warn")+'</div>'+(s.httpStatus?'<div class="muted">HTTP '+esc(s.httpStatus)+' · '+esc(s.checkedAt||"")+'</div>':"")+(s.error?'<div class="error">'+esc(s.error)+'</div>':"")+(s.paths?.length?'<div class="paths">Đường dẫn đã đăng ký: '+s.paths.map(esc).join(" · ")+'</div>':"")+'</article>';
+ }).join("");
+}
+async function load(probe=true){
+ $("refresh").disabled=true;$("status").textContent=probe?"Đang kiểm tra HEAD tối đa 4 nguồn cùng lúc…":"Đang tải trạng thái cấu hình…";
+ try{const r=await fetch("/api/source-registry"+(probe?"":"?probe=false"),{headers:{Accept:"application/json"}});const d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status));render(d);$("status").textContent="Đã tải "+d.total+" nguồn · "+(probe?"đã kiểm tra kết nối":"chưa chạy kiểm tra kết nối")+" · "+d.checkedAt;}
+ catch(e){$("status").textContent="Không tải được danh sách: "+e.message}
+ finally{$("refresh").disabled=false}
+}
+$("refresh").onclick=()=>load(true);$("cached").onclick=()=>load(false);load(true);
+</script></body></html>
