@@ -343,9 +343,9 @@ const el=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tabs=["Mới nhất","Thịnh hành","Phổ biến"];
 const sorts=["Ngày phát hành","Cập nhật gần đây"];
-let videos=[],currentUser=null,currentVideo=null,hls=null,authMode="login",lastFocus=null,lastSavedAt=0,activeSort="newest",pageOffset=0,loadedThrough=0,hasMoreVideos=false,videoPageSize=100,loadingVideos=false;
+let videos=[],currentUser=null,currentVideo=null,hls=null,authMode="login",lastFocus=null,lastSavedAt=0;
 const CATALOG_PAGE_SIZE=24;
-let catalogQuery="",catalogCategory="",catalogPage=0,catalogTotal=0,catalogCategoriesLoaded=false,searchTimer=null;
+let catalogPage=0,catalogQuery="",catalogCategory="",catalogTotal=0,catalogCategoriesLoaded=false,searchTimer=null;
 const homeEl=el("home"),detailEl=el("detail"),modal=el("modal"),form=el("authForm"),msg=el("msg"),player=el("videoPlayer");
 function setMessage(t){msg.textContent=t||""}
 function setAuthMode(m){
@@ -395,6 +395,7 @@ async function loadVideos(){
   const rows=Array.isArray(data)?data:[];
   catalogTotal=Number(rows[0]?.total_count||0);
   videos=rows.map((v,i)=>{
+   const playback=String(v.playback_url||"");
    const rightsStatus=String(v.rights_status||"");
    const hasPlayback=rightsStatus==="approved_stream";
    const playback=hasPlayback
@@ -422,6 +423,24 @@ async function loadVideos(){
   catalogTotal=0;videos=[];renderPagination();
   grid.innerHTML=emptyState("Không tải được danh mục","Lỗi: "+error.message,true);
  }
+}
+function renderPagination(){
+ const root=el("pagi"),nav=root.parentElement,totalPages=Math.ceil(catalogTotal/CATALOG_PAGE_SIZE);
+ nav.hidden=totalPages<=1;
+ if(totalPages<=1){root.innerHTML="";return}
+ const first=Math.max(0,Math.min(catalogPage-2,totalPages-5));
+ const last=Math.min(totalPages,first+5);
+ const buttons=[];
+ if(catalogPage>0)buttons.push('<button type="button" data-page="'+(catalogPage-1)+'" aria-label="Trang trước">‹</button>');
+ for(let page=first;page<last;page++)buttons.push('<button type="button" data-page="'+page+'" class="'+(page===catalogPage?'on':'')+'" aria-current="'+(page===catalogPage?'page':'false')+'">'+(page+1)+'</button>');
+ if(catalogPage+1<totalPages)buttons.push('<button type="button" data-page="'+(catalogPage+1)+'" aria-label="Trang sau">›</button>');
+ root.innerHTML=buttons.join("");
+ root.onclick=e=>{
+  const button=e.target.closest("button[data-page]");if(!button)return;
+  catalogPage=Number(button.dataset.page)||0;
+  loadVideos();
+  window.scrollTo({top:0,behavior:"smooth"});
+ };
 }
 function renderPagination(){
  const root=el("pagi"),nav=root.parentElement,totalPages=Math.ceil(catalogTotal/CATALOG_PAGE_SIZE);
@@ -490,6 +509,9 @@ async function openVideo(slug){
  detailEl.querySelector(".desc").innerHTML="<p>"+esc(v.description||"Chưa có mô tả.")+"</p>";
  detailEl.querySelector(".bc .cur").textContent=v.title;
  detailEl.querySelector(".bc").querySelector("a").onclick=e=>{e.preventDefault();location.hash=""};
+ el("playerStatus").textContent=v.video_sources.length?"Nguồn phát đã được duyệt.":"Nguồn phát chưa được duyệt hoặc chưa cấu hình.";
+ if(currentUser){const saved=Number(localStorage.getItem("hxx_progress_"+currentUser.id+"_"+v.id)||0);if(saved>10)player.addEventListener("loadedmetadata",()=>{if(player.duration>saved)player.currentTime=saved},{once:true});}
+ if(v.video_sources.length)playSource(v.video_sources[0]);else stopPlayer();
  el("playerStatus").textContent=v.has_playback?"Nguồn phát đã qua duyệt quyền.":"Nguồn phát chưa được duyệt hoặc chưa cấu hình. Video này chỉ hiển thị thông tin.";
  player.controls=!!v.has_playback;
  if(currentUser){const saved=Number(localStorage.getItem("hxx_progress_"+currentUser.id+"_"+v.id)||0);if(saved>10)player.addEventListener("loadedmetadata",()=>{if(player.duration>saved)player.currentTime=saved},{once:true});}
@@ -685,6 +707,8 @@ function setZoom(on){if(on){if(pl.requestFullscreen&&document.fullscreenEnabled)
 zb.onclick=e=>{e.stopPropagation();setZoom(!isZoom())};pl.addEventListener("dblclick",()=>setZoom(!isZoom()));document.addEventListener("fullscreenchange",upd);
 addEventListener("keydown",e=>{if(detailEl.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="f"||e.key==="F")setZoom(!isZoom());if(e.key==="Escape"&&overlay)overlayOff()});
 addEventListener("hashchange",route);
+db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderUser()});
+(async()=>{await refreshSession();await loadCategories();await loadVideos();setupSearch();route()})();
 db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderUser();if(location.hash==="#admin")route()});
 (async()=>{await refreshSession();await loadEditorialContent();await loadCategories();await loadVideos();setupSearch();route()})();
 </script>
