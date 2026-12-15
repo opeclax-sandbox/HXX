@@ -3,7 +3,7 @@
 <style>
 :root{color-scheme:dark;font:15px/1.5 system-ui,sans-serif;background:#080808;color:#f4f4f4}*{box-sizing:border-box}body{margin:0}header{padding:18px max(16px,calc((100vw - 1180px)/2));border-bottom:1px solid #333;background:#101010;position:sticky;top:0;z-index:2}h1{font-size:21px;margin:0}small,.muted{color:#aaa}.wrap{max-width:1180px;margin:auto;padding:18px 16px}.tools{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}input,select,button{font:inherit;color:inherit;background:#171717;border:1px solid #555;padding:10px;border-radius:5px}input{flex:1;min-width:180px}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{border:1px solid #333;background:#111;min-width:0}.card img{width:100%;aspect-ratio:3/2;object-fit:cover;background:#222;display:block}.card .info{padding:10px}.card h3{font-size:14px;margin:0 0 5px}.status{padding:10px;border:1px solid #333;margin:10px 0;color:#ddd}.player{margin:14px 0;border:1px solid #333;background:#000;aspect-ratio:16/9;display:grid;place-items:center}.player video{width:100%;height:100%;max-height:70vh}.pager{display:flex;gap:8px;justify-content:center;margin:18px}.hide{display:none!important}@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style><script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script></head>
-<body><header><h1>HXX · AppleCMS Provider Lab</h1><small>Giao diện thử nghiệm độc lập · nguồn phát bị khóa cho đến khi xác minh quyền phân phối</small><p><a href="/rights-manager.html" style="color:#9bdcff">Mở quản lý hồ sơ quyền provider/video →</a></p></header>
+<body><header><h1>HXX · AppleCMS Provider Lab</h1><small>Giao diện thử nghiệm độc lập · nguồn phát bị khóa cho đến khi xác minh quyền phân phối</small></header>
 <main class="wrap">
 <div id="health" class="status">Đang kiểm tra trạng thái nguồn…</div>
 <div class="tools"><select id="source" aria-label="Nguồn video"></select><select id="category" aria-label="Danh mục"><option value="">Tất cả danh mục</option></select><input id="search" placeholder="Tìm kiếm video…" aria-label="Tìm kiếm"><button id="find">Tìm</button></div>
@@ -13,52 +13,22 @@
 </main>
 <script type="module">
 import { HxxHlsPlayer, parsePlayUrls } from "./lib/applecms-playback.js";
+const $=id=>document.getElementById(id);let source="",page=1,pageCount=1,items=[],categories=[],selected=null,usableSources=[],failedSources=new Set();
 const $=id=>document.getElementById(id);let source="",page=1,pageCount=1,items=[],categories=[],detailRequest=0,usableSources=[],failedSources=new Set();
 const player=new HxxHlsPlayer($("video"),$("playerStatus"),{offerLine:next=>{const b=document.createElement("button");b.textContent="Đổi tuyến";b.onclick=next;$("episodes").replaceChildren(b)}});
 const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function get(url){const r=await fetch(url,{headers:{Accept:"application/json"}});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||("HTTP "+r.status));e.status=r.status;throw e}return j}
 async function init(){try{const health=await get("/api/provider-health");$("health").textContent=health.providers.map(p=>p.id+": "+p.health+" · "+p.status).join(" | ");const usable=health.providers.filter(p=>p.configured&&p.rightsApproved);usableSources=usable.map(p=>p.id);$("source").innerHTML=usable.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.id)+'</option>').join("");if(!usable.length){$("notice").textContent="Chưa có nguồn nào được cấu hình và xác minh quyền metadata. Không có nguồn nào được bật.";return}source=usable[0].id;try{await loadCategories()}catch(e){if(!await switchProviderOnFailure(e))throw e;await loadCategories()}await load();}catch(e){$("health").textContent="Không kiểm tra được trạng thái: "+e.message;$("notice").textContent=e.message}}
 async function loadCategories(){const d=await get("/api/provider-categories?sourceId="+encodeURIComponent(source));categories=d.categories||[];$("category").innerHTML='<option value="">Tất cả danh mục</option>'+categories.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.name)+'</option>').join("")}
+async function switchProviderOnFailure(e){if(!(e.status===502||e.status===503||e.status===504||!e.status))return false;failedSources.add(source);while(true){const next=usableSources.find(id=>!failedSources.has(id));if(!next)return false;source=next;$("source").value=source;$("notice").textContent="Nguồn trước gặp lỗi. Đang chuyển sang nguồn đã duyệt: "+source;try{await loadCategories();return true}catch(nextError){failedSources.add(source);if(!(nextError.status===502||nextError.status===503||nextError.status===504||!nextError.status))throw nextError}}}
 async function switchProviderOnFailure(e){if(!(e.status===502||e.status===503||e.status===504||!e.status))return false;failedSources.add(source);while(true){const next=usableSources.find(id=>!failedSources.has(id));if(!next)return false;setSource(next);$("source").value=source;$("notice").textContent="Nguồn trước gặp lỗi. Đang chuyển sang nguồn đã duyệt: "+source;try{await loadCategories();return true}catch(nextError){failedSources.add(source);if(!(nextError.status===502||nextError.status===503||nextError.status===504||!nextError.status))throw nextError}}}
 function render(){ $("grid").innerHTML=items.map(v=>'<article class="card"><img loading="lazy" src="'+escapeHtml(v.posterThumb||v.poster||"")+'" alt="" onerror="this.hidden=true"><div class="info"><h3>'+escapeHtml(v.title)+'</h3><small>'+escapeHtml(v.categoryName)+' · '+escapeHtml(v.year)+'</small><p><button data-id="'+escapeHtml(v.sourceContentId)+'">Chi tiết</button></p></div></article>').join("");$("grid").querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>detail(b.dataset.id))}
 async function load(){ $("notice").textContent="Đang tải…";const params=new URLSearchParams({sourceId:source,page:String(page),limit:"20"});if($("search").value.trim())params.set("keyword",$("search").value.trim());if($("category").value)params.set("categoryId",$("category").value);try{const d=await get("/api/provider-videos?"+params);items=d.items||[];page=d.page||page;pageCount=d.pageCount||1;$("page").textContent=page+" / "+pageCount;$("notice").textContent="Nguồn "+source+" · "+d.total+" bản ghi nguồn · "+items.length+" mục metadata đã được duyệt · playback đang khóa";render()}catch(e){try{if(await switchProviderOnFailure(e)){await load();return}}catch(_){}$("notice").textContent="Nguồn hiện tại lỗi: "+e.message+" . Danh sách rỗng hợp lệ sẽ không kích hoạt chuyển nguồn.";}}
 function renderEpisodes(lines){const host=$("episodes");host.replaceChildren();lines.forEach((line,index)=>{const b=document.createElement("button");b.textContent=line.lineName||("Tuyến "+(index+1));b.onclick=()=>{player.playLine(index);renderEpisodeButtons(line.episodes)};host.append(b)});if(lines[0])renderEpisodeButtons(lines[0].episodes)}
 function renderEpisodeButtons(episodes){const host=$("episodes");host.querySelectorAll(".episode").forEach(node=>node.remove());episodes.forEach(ep=>{const b=document.createElement("button");b.className="episode";b.textContent=ep.name;b.onclick=()=>player.playEpisode(ep.index);host.append(b)})}
-function closeDetail(){
- detailRequest++;
- $("detail").classList.add("hide");$("grid").classList.remove("hide");
- player.destroy();$("episodes").replaceChildren();
-}
-function setSource(next){
- if(source===next)return;
- source=next;closeDetail();
-}
-async function detail(id){
- const request=++detailRequest;
- const params=new URLSearchParams({sourceId:source,id});
- try{
-  const d=await get("/api/provider-detail?"+params);
-  if(request!==detailRequest)return;
-  const selected=d.video;
-  if(!selected)throw new Error("Video chưa có hồ sơ quyền metadata hợp lệ.");
-  $("detail").classList.remove("hide");$("grid").classList.add("hide");
-  $("title").textContent=selected.title;$("description").textContent=selected.description||"";
-  player.destroy();$("episodes").replaceChildren();player.setSources([],false);
-  try{
-   const playback=await get("/api/provider-playback?"+params);
-   if(request!==detailRequest)return;
-   const lines=playback.lines||[];
-   if(playback.playbackAvailable===true&&lines.length){player.setSources(lines,true);renderEpisodes(lines)}
-   else{player.setSources([],false)}
-  }catch(playError){
-   if(request!==detailRequest)return;
-   player.setSources([],false);
-   $("playerStatus").textContent=playError.status===403?"Phát video đang khóa: hồ sơ quyền streaming chưa được duyệt.":("Không thể phát: "+playError.message);
-  }
- }catch(e){if(request===detailRequest)$("notice").textContent=e.message}
-}
-$("source").onchange=async()=>{setSource($("source").value);failedSources.clear();page=1;await loadCategories();await load()};
+async function detail(id){try{const d=await get("/api/provider-detail?sourceId="+encodeURIComponent(source)+"&id="+encodeURIComponent(id));selected=d.video;if(!selected)throw new Error("Video chưa có hồ sơ quyền metadata hợp lệ.");$("detail").classList.remove("hide");$("grid").classList.add("hide");$("title").textContent=selected.title;$("description").textContent=selected.description||"";player.destroy();const parsed=parsePlayUrls(selected.playUrlRaw||"",selected.playFrom||"");if(selected.playbackApproved===true&&parsed.length){player.setSources(parsed,true);renderEpisodes(parsed)}else{player.setSources(parsed,false);$("episodes").replaceChildren()}}catch(e){$("notice").textContent=e.message}}
+$("source").onchange=async()=>{source=$("source").value;failedSources.clear();page=1;await loadCategories();await load()};
 $("find").onclick=()=>{page=1;load()};$("category").onchange=()=>{page=1;load()};$("prev").onclick=()=>{if(page>1){page--;load()}};$("next").onclick=()=>{if(page<pageCount){page++;load()}};
-$("back").onclick=closeDetail;
+$("back").onclick=()=>{$("detail").classList.add("hide");$("grid").classList.remove("hide");player.destroy()};
 window.addEventListener("pagehide",()=>player.dispose());await init();
 </script></body></html>
