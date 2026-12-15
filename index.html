@@ -221,7 +221,7 @@ body.lock{overflow:hidden}
     <button class="ibtn" aria-label="Ngôn ngữ">VI ▾</button>
     <div id="guest" class="gbox"><button class="ibtn" id="openLogin">Đăng nhập</button><button class="ibtn red" id="openReg">Đăng ký</button></div>
     <div id="userbox" class="ubox" hidden><button class="ibtn" id="uBtn" aria-haspopup="menu" aria-expanded="false">ai ▾</button>
-      <div class="umenu" id="uMenu" role="menu" hidden><button role="menuitem">Hồ sơ</button><button role="menuitem">Video đã lưu</button><button role="menuitem" id="openSyncAdmin" hidden>Đồng bộ Telegram Hub</button><button role="menuitem" id="logout">Đăng xuất</button></div></div>
+      <div class="umenu" id="uMenu" role="menu" hidden><button role="menuitem">Hồ sơ</button><button role="menuitem">Video đã lưu</button><button role="menuitem" id="openSyncAdmin" hidden>Đồng bộ nguồn Sitemap</button><button role="menuitem" id="logout">Đăng xuất</button></div></div>
   </div>
 </header>
 
@@ -291,7 +291,7 @@ body.lock{overflow:hidden}
         <p class="sync-note">Nhập toàn bộ metadata theo từng lô. Video mới được lưu ở trạng thái chờ duyệt; không tự động công khai hoặc bật phát khi chưa xác minh quyền.</p>
         <div class="sync-actions">
           <button class="abtn" id="syncRun" type="button">↻ Đồng bộ toàn bộ video</button>
-          <button class="abtn" id="syncRefresh" type="button">Làm mới thống kê</button>
+          <button class="abtn" id="syncRefresh" type="button">Làm mới thống kê</button>\n          <a class="abtn" href="/catalog-review.html">Duyệt danh mục video →</a>
         </div>
         <p class="sync-message" id="syncMessage" role="status">Sẵn sàng.</p>
         <div class="sync-stats">
@@ -395,9 +395,11 @@ async function loadVideos(){
   const rows=Array.isArray(data)?data:[];
   catalogTotal=Number(rows[0]?.total_count||0);
   videos=rows.map((v,i)=>{
-   const playback=String(v.playback_url||"");
    const rightsStatus=String(v.rights_status||"");
-   const hasPlayback=playback.startsWith("https://")&&rightsStatus==="approved_stream";
+   const hasPlayback=rightsStatus==="approved_stream";
+   const playback=hasPlayback
+    ? SUPABASE_URL+"/functions/v1/hxx-playback?id="+encodeURIComponent(String(v.id))
+    : "";
    return {
     id:String(v.id),
     slug:"catalog-"+String(v.id),
@@ -646,7 +648,7 @@ function setupSearch(){
 }
 el("menu").onclick=()=>document.body.classList.toggle("menu");
 el("openLogin").onclick=()=>openModal("login");el("openReg").onclick=()=>openModal("reg");
-el("openSyncAdmin").onclick=()=>{el("uMenu").hidden=true;location.hash="#admin"};
+el("openSyncAdmin").onclick=()=>{el("uMenu").hidden=true;location.href="/sitemap-import.html"};
 el("syncRefresh").onclick=()=>loadSyncStatus();
 el("syncRun").onclick=()=>syncAllTelegramHubVideos();
 el("tLogin").onclick=()=>setAuthMode("login");el("tReg").onclick=()=>setAuthMode("reg");
