@@ -1,0 +1,8 @@
+{
+  "name": "hxx-com",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/functions": "3.12.2"
+  }
+}

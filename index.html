@@ -197,6 +197,12 @@ body.lock{overflow:hidden}
 .empty .abtn{margin-top:6px}
 
 .sync-admin{padding-top:18px}.sync-note{color:var(--mute);max-width:850px}.sync-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.sync-message{min-height:24px;color:var(--mute)}.sync-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.sync-stats>div{border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}.sync-stats span{font-size:12px;color:var(--mute)}.sync-stats strong{font-size:22px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}@media(min-width:700px){.sync-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}.sync-admin .abtn:disabled{opacity:.5;cursor:wait}
+
+.editorial-banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:16px auto;max-width:1200px}
+.editorial-banner{display:flex;min-height:112px;overflow:hidden;border:1px solid var(--line);background:#101010;color:var(--text)}
+.editorial-banner img{width:34%;max-width:180px;object-fit:cover;background:var(--ph)}
+.editorial-banner-copy{padding:14px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.editorial-banner-copy strong{font-size:16px}.editorial-banner-copy span{color:var(--mute)}
 </style>
 <script>
   window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
@@ -240,6 +246,8 @@ body.lock{overflow:hidden}
           <input placeholder="Tìm tiêu đề, mã video, mô tả, thể loại…" aria-label="Tìm kiếm lớn">
         </form>
       </section>
+
+      <section class="editorial-banners" id="editorialBanners" aria-label="Nội dung nổi bật" hidden></section>
 
       <nav class="tabs" id="tabs" aria-label="Bộ lọc"></nav>
 
@@ -593,6 +601,42 @@ async function syncAllTelegramHubVideos(){
  }
 }
 
+
+async function loadEditorialContent(){
+ const root=el("editorialBanners");
+ try{
+  const response=await fetch("/api/microcms?endpoint=banners&limit=12&orders=-priority",{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("Editorial API unavailable");
+  const payload=await response.json();
+  const now=Date.now();
+  const items=(Array.isArray(payload.contents)?payload.contents:[]).filter(item=>{
+   if(item.isActive!==true)return false;
+   const start=item.startsAt?Date.parse(item.startsAt):NaN;
+   const end=item.endsAt?Date.parse(item.endsAt):NaN;
+   return (!Number.isFinite(start)||start<=now)&&(!Number.isFinite(end)||end>=now);
+  }).sort((a,b)=>Number(b.priority||0)-Number(a.priority||0)).slice(0,3);
+  root.replaceChildren();
+  for(const item of items){
+   const href=typeof item.link==="string"&&item.link.trim()?item.link.trim():"#";
+   const safeHref=/^https:\/\//i.test(href)?href:(href.startsWith("/")&&!href.startsWith("//")?href:"#");
+   const card=document.createElement(safeHref==="#"?"div":"a");
+   card.className="editorial-banner";
+   if(card.tagName==="A"){card.href=safeHref;if(/^https:\/\//i.test(safeHref)){card.target="_blank";card.rel="noopener noreferrer"}}
+   const imageUrl=typeof item.image==="string"?item.image:item.image?.url;
+   if(typeof imageUrl==="string"&&/^https:\/\//i.test(imageUrl)){
+    const image=document.createElement("img");image.src=imageUrl;image.alt="";image.loading="lazy";card.append(image);
+   }
+   const copy=document.createElement("div");copy.className="editorial-banner-copy";
+   const title=document.createElement("strong");title.textContent=String(item.title||"");copy.append(title);
+   if(item.description){const description=document.createElement("span");description.textContent=String(item.description);copy.append(description)}
+   card.append(copy);root.append(card);
+  }
+  root.hidden=items.length===0;
+ }catch(_error){
+  root.replaceChildren();root.hidden=true;
+ }
+}
+
 function setupSearch(){
  const inputs=[...document.querySelectorAll(".hsearch input,.bigsearch input")];
  inputs.forEach(input=>input.addEventListener("input",()=>{
@@ -642,7 +686,7 @@ zb.onclick=e=>{e.stopPropagation();setZoom(!isZoom())};pl.addEventListener("dblc
 addEventListener("keydown",e=>{if(detailEl.hidden||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="f"||e.key==="F")setZoom(!isZoom());if(e.key==="Escape"&&overlay)overlayOff()});
 addEventListener("hashchange",route);
 db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;renderUser();if(location.hash==="#admin")route()});
-(async()=>{await refreshSession();await loadCategories();await loadVideos();setupSearch();route()})();
+(async()=>{await refreshSession();await loadEditorialContent();await loadCategories();await loadVideos();setupSearch();route()})();
 </script>
 </body>
 </html>
