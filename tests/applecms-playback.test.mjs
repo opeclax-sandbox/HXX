@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parsePlayUrls, isHlsUrl } from "../lib/applecms-playback.js";
 
-test("parses multiple lines and episodes using the last dollar separator", () => {
+test("parses multiple lines and episodes and preserves dollar signs in signed URLs", () => {
   const raw = "第1集$https://cdn.example/a$token.m3u8#第2集$https://cdn.example/b.m3u8$$$HD$https://backup.example/c.m3u8";
   const lines = parsePlayUrls(raw, "主线$$$备用线");
   assert.equal(lines.length, 2);
@@ -19,4 +19,5 @@ test("uses fallback episode labels and rejects non-HTTPS media", () => {
 test("detects HLS with query strings", () => {
   assert.equal(isHlsUrl("https://cdn.example/video.m3u8?token=x"), true);
   assert.equal(isHlsUrl("https://cdn.example/video.mp4"), false);
+});
 });
