@@ -18,8 +18,23 @@ test("catalog uses bounded pages and server-side search", () => {
   assert.match(html, /function renderPagination\(\)/);
 });
 
-test("playback is only wired when the approved RPC returns an HTTPS URL", () => {
-  assert.match(html, /playback\.startsWith\(["']https:\/\/["']\)/);
+test("approved playback is routed through the rights-checked Edge Function", () => {
+  assert.match(html, /rightsStatus\s*===\s*["']approved_stream["']/);
+  assert.match(
+    html,
+    /SUPABASE_URL\s*\+\s*["']\/functions\/v1\/hxx-playback\?id=["']\s*\+\s*encodeURIComponent\(String\(v\.id\)\)/,
+  );
+  assert.doesNotMatch(html, /v\.playback_url/);
+  assert.doesNotMatch(html, /playback\.startsWith\(["']https:\/\//);
   assert.match(html, /v\.video_sources\.length\)playSource/);
   assert.match(html, /Nguồn phát chưa được duyệt hoặc chưa cấu hình/);
+});
+
+test("RLS admin authorization uses trusted app_metadata claims only", () => {
+  assert.match(adminMigration, /auth\.jwt\(\)\s*->\s*'app_metadata'/);
+  assert.doesNotMatch(adminMigration, /user_metadata/);
+});
+
+test("public catalog RPC does not return raw media URLs", () => {
+  assert.match(playbackMigration, /NULL::text/);
 });
